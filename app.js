@@ -1321,9 +1321,158 @@ async function changeRole(id,role){if(blockUserAdminAction())return;const u=user
 async function toggleUser(id,enabled){if(blockUserAdminAction())return;const u=userList.find(x=>x.id===id);await updateDoc(doc(db,"users",id),{enabled:!enabled});await writeAuditLog({action:"permission",category:"user",targetId:id,targetLabel:u?.email,before:u,after:{...u,enabled:!enabled}});await loadUsers()} window.toggleUser=toggleUser;
 async function deleteUser(id){if(blockUserAdminAction())return;const u=userList.find(x=>x.id===id);if(u?.role==="admin"){alert("管理員不可刪除");return}if(!await askAppConfirm("刪除使用者","確定刪除使用者？",{danger:true,confirmText:"刪除"}))return;await deleteDoc(doc(db,"users",id));await writeAuditLog({action:"permission",category:"user",targetId:id,targetLabel:u?.email,before:u,after:{deleted:true}});await loadUsers()} window.deleteUser=deleteUser;
 
-async function loadAuditLogs(){if(!canAdmin())return;const snap=await getDocs(collection(db,"mailAuditLogs"));auditLogs=[];snap.forEach(s=>auditLogs.push({id:s.id,...s.data()}));auditLogs.sort((a,b)=>getTime(b.createdAt)-getTime(a.createdAt));renderAuditLogs()} window.loadAuditLogs=loadAuditLogs;
-function renderAuditLogs(){const kw=($("auditSearch")?.value||"").toLowerCase(),act=$("auditActionFilter")?.value||"";const rows=auditLogs.filter(l=>(!act||l.action===act)&&(!kw||[l.actorName,l.actorEmail,l.targetLabel,JSON.stringify(l.after||{}),JSON.stringify(l.before||{})].join(" ").toLowerCase().includes(kw)));$("auditCount").textContent=`(${rows.length}筆)`;if($("auditPaginationCount"))$("auditPaginationCount").textContent=rows.length;const total=Math.ceil(rows.length/auditPageSize)||1;if(auditCurrentPage>total)auditCurrentPage=1;const page=rows.slice((auditCurrentPage-1)*auditPageSize,auditCurrentPage*auditPageSize);$("auditLogTable").innerHTML=page.length?page.map(l=>`<tr><td>${esc(formatDate(l.createdAt))}</td><td>${esc(l.actorName||"-")}<div style="font-size:11px;color:#94a3b8">${esc(l.actorEmail||"")}</div></td><td>${esc(l.actorRole||"-")}</td><td><span class="badge badge-blue">${esc(actionLabel(l.action))}</span></td><td>${esc(categoryLabel(l.category))}</td><td>${esc(l.targetLabel||l.targetId||"-")}</td><td class="audit-detail">${esc(auditSummary(l))}</td></tr>`).join(""):`<tr><td colspan="7">目前沒有操作紀錄</td></tr>`;renderSimplePagination("auditPagination",total,auditCurrentPage,p=>{auditCurrentPage=p;renderAuditLogs()})}
-function actionLabel(a){return {create:"新增",update:"修改",delete:"刪除",print:"列印",reprint:"補印",permission:"權限異動",login:"登入"}[a]||a||"-"}function categoryLabel(c){return {mailRecord:"收件資料",outgoingMailRecord:"一般寄件",outgoingMailBatch:"大宗寄件",department:"部門",mailType:"收件類型",user:"使用者權限",signSheet:"簽收單"}[c]||c||"-"}function auditSummary(l){const o=l.after||l.before||{};return Object.entries(o).filter(([k])=>!["createdTime","printedAt","items"].includes(k)).map(([k,v])=>`${k}:${v}`).join("；")||"-"}
+
+const AUDIT_ACTION_LABELS={create:"新增",update:"修改",delete:"刪除",print:"列印",reprint:"補印",permission:"權限異動",login:"登入"};
+const AUDIT_CATEGORY_LABELS={
+  mailRecord:"收件",outgoingMailRecord:"一般寄件",outgoingMailBatch:"大宗寄件",outgoingMailImport:"寄件匯入",
+  department:"部門",mailType:"收件類型",user:"使用者權限",member:"共用人員",signSheet:"簽收單"
+};
+const AUDIT_FIELD_LABELS={
+  receiveDate:"收件日期",sendDate:"交寄日期",mailType:"郵件類型",sender:"寄件人",senderName:"寄件公司",
+  department:"部門",receiver:"收件人",receiverName:"收件人或單位",address:"寄達地址",trackingNo:"郵件單號",
+  postalTrackingNo:"完整郵局單號",postalSuffix8:"郵局查詢後 8 碼",trackingStatus:"單號狀態",
+  printed:"列印狀態",printBatchNo:"列印批次",printedAt:"列印時間",printedBy:"列印人員",
+  sourceBatchNo:"原列印批次",batchNo:"寄件批次",recordNo:"寄件紀錄編號",departments:"部門",
+  count:"件數",itemCount:"件數",method:"輸出方式",representative:"寄件人代表",senderAddress:"公司地址",
+  senderPhone:"電話",remark:"備註",name:"名稱或姓名",employeeNo:"員工編號",email:"Email",
+  role:"角色",enabled:"帳號狀態",active:"啟用狀態",deleted:"刪除狀態",sortOrder:"排序",
+  added:"新增筆數",updated:"修改筆數",disabled:"停用筆數",fileName:"檔名",importFileName:"匯入檔名",
+  importRow:"匯入列號",source:"來源",sourceType:"寄件方式",entrySource:"登錄方式",memberId:"人員識別碼",
+  createdBy:"建立人員",createdByEmail:"建立者 Email",createdTime:"建立時間",updatedBy:"修改人員",
+  updatedByEmail:"修改者 Email",updatedTime:"修改時間",batchIds:"批次識別碼",items:"寄件明細"
+};
+
+function auditLabel(map,key,fallback){
+  return Object.hasOwn(map,key)?map[key]:fallback;
+}
+function auditRole(role){
+  return auditLabel({admin:"管理員",user:"一般使用者"},role,role||"—");
+}
+function auditSnapshot(value){
+  return value&&typeof value==="object"&&!Array.isArray(value)?value:{};
+}
+function auditFieldValue(key,value){
+  if(value===undefined)return "—";
+  if(value===null||value==="")return "未填";
+  if(typeof value==="boolean"){
+    if(key==="printed")return value?"已列印":"未列印";
+    if(key==="active"||key==="enabled")return value?"已啟用":"已停用";
+    if(key==="deleted")return value?"已刪除":"未刪除";
+    return value?"是":"否";
+  }
+  if(key==="role")return auditRole(value);
+  if(key==="trackingStatus")return generalOutgoingStatusLabel(value);
+  if(key==="departments")return String(value).split(/[,，、]/).map(part=>part.trim()).filter(Boolean).join("、");
+  if(key==="source"||key==="entrySource"||key==="sourceType"){
+    return auditLabel({excel:"Excel 匯入",manual:"手動登錄",general:"一般寄件",bulk:"大宗寄件"},value,value);
+  }
+  if(Array.isArray(value))return value.map(item=>typeof item==="object"?JSON.stringify(item):String(item)).join("、")||"—";
+  if(value instanceof Date||typeof value?.seconds==="number")return formatDate(value);
+  return typeof value==="object"?JSON.stringify(value):String(value);
+}
+
+function describeAuditLog(log){
+  const before=auditSnapshot(log.before),after=auditSnapshot(log.after);
+  const data={...before,...after};
+  const action=auditLabel(AUDIT_ACTION_LABELS,log.action,"操作");
+  const category=auditLabel(AUDIT_CATEGORY_LABELS,log.category,"紀錄");
+  const target=log.targetLabel||log.targetId||"";
+  if(log.category==="signSheet"){
+    const count=data.count==null?"":`（${data.count} 件）`;
+    return {title:`${action}簽收單${count}`,detail:[data.departments?auditFieldValue("departments",data.departments):"",data.receiveDate].filter(Boolean).join(" · ")||target};
+  }
+  if(log.category==="mailRecord"||log.category==="outgoingMailRecord"){
+    let title=`${action}${category}`;
+    if(log.category==="mailRecord"&&log.action==="update"&&typeof before.printed==="boolean"&&typeof after.printed==="boolean"&&before.printed!==after.printed){
+      title=after.printed?"標記為已列印":"改回未列印";
+    }
+    if(data.mailType)title+=` · ${data.mailType}`;
+    const recipient=[data.department,data.receiver||data.receiverName].filter(Boolean).join(" ");
+    const sender=data.sender||data.senderName;
+    const detail=[sender&&`寄件：${sender}`,recipient&&`收件：${recipient}`].filter(Boolean).join("　");
+    return {title,detail:detail||target};
+  }
+  if(log.category==="outgoingMailImport"){
+    return {title:`匯入寄件${data.count==null?"":`（${data.count} 件）`}`,detail:target};
+  }
+  if(log.category==="outgoingMailBatch"&&log.action==="update"&&data.postalSuffix8&&target.startsWith("批次補登")){
+    return {title:"批次補登郵局後 8 碼",detail:target};
+  }
+  return {title:log.action==="permission"?action:`${action}${category}`,detail:target};
+}
+
+function auditFieldOrder(before,after){
+  const keys=new Set([...Object.keys(before),...Object.keys(after)]);
+  const known=Object.keys(AUDIT_FIELD_LABELS).filter(key=>keys.delete(key));
+  return [...known,...[...keys].sort()];
+}
+
+function openAuditDetails(log){
+  if(!canAdmin())return;
+  const before=auditSnapshot(log.before),after=auditSnapshot(log.after);
+  const keys=auditFieldOrder(before,after);
+  const both=Object.keys(before).length>0&&Object.keys(after).length>0;
+  const summary=describeAuditLog(log);
+  const target=log.targetLabel||log.targetId||"";
+  const valueCell=(data,key)=>`<td>${esc(auditFieldValue(key,data[key]))}</td>`;
+  const rows=keys.map(key=>{
+    const label=auditLabel(AUDIT_FIELD_LABELS,key,key);
+    const changed=both&&auditFieldValue(key,before[key])!==auditFieldValue(key,after[key]);
+    const values=both?valueCell(before,key)+valueCell(after,key):valueCell(Object.hasOwn(after,key)?after:before,key);
+    return `<tr${changed?' class="audit-field-changed"':""}><th scope="row">${esc(label)}</th>${values}</tr>`;
+  }).join("");
+  $("auditDetailsContent").innerHTML=`
+    <h3>${esc(summary.title)}</h3>
+    <p class="audit-details-meta">${esc([formatDate(log.createdAt),log.actorName||"未記錄姓名",log.actorEmail,auditRole(log.actorRole),target].filter(Boolean).join(" · "))}</p>
+    ${rows?`<table class="audit-details-table"><thead><tr><th scope="col">欄位</th>${both?'<th scope="col">異動前</th><th scope="col">異動後</th>':'<th scope="col">紀錄內容</th>'}</tr></thead><tbody>${rows}</tbody></table>`
+      :'<p class="audit-details-meta">這筆紀錄沒有附欄位資料。</p>'}`;
+  $("auditDetailsDialog").showModal();
+}
+
+async function loadAuditLogs(){
+  if(!canAdmin())return;
+  try{
+    const snapshot=await getDocs(collection(db,"mailAuditLogs"));
+    auditLogs=snapshot.docs.map(record=>({id:record.id,...record.data()}));
+    auditLogs.sort((a,b)=>getTime(b.createdAt)-getTime(a.createdAt));
+    renderAuditLogs();
+  }catch(error){
+    console.error("操作紀錄載入失敗",error);
+    $("auditLogTable").innerHTML='<tr><td colspan="4">操作紀錄載入失敗，請重新開啟此頁後再試。</td></tr>';
+  }
+}
+window.loadAuditLogs=loadAuditLogs;
+
+function renderAuditLogs(){
+  const keyword=$("auditSearch").value.trim().toLowerCase();
+  const action=$("auditActionFilter").value;
+  const rows=auditLogs.filter(log=>{
+    if(action&&log.action!==action)return false;
+    if(!keyword)return true;
+    const summary=describeAuditLog(log);
+    return [log.actorName,log.actorEmail,log.targetLabel,log.targetId,summary.title,summary.detail,
+      JSON.stringify(log.before||{}),JSON.stringify(log.after||{})].join(" ").toLowerCase().includes(keyword);
+  });
+  $("auditCount").textContent=`(${rows.length} 筆)`;
+  $("auditPaginationCount").textContent=rows.length;
+  const total=Math.ceil(rows.length/auditPageSize)||1;
+  if(auditCurrentPage>total)auditCurrentPage=1;
+  const page=rows.slice((auditCurrentPage-1)*auditPageSize,auditCurrentPage*auditPageSize);
+  const table=$("auditLogTable");
+  table.innerHTML=page.length?page.map((log,index)=>{
+    const summary=describeAuditLog(log);
+    return `<tr class="audit-list-row">
+      <td class="audit-list-time">${esc(formatDate(log.createdAt))}</td>
+      <td class="audit-list-actor"><strong>${esc(log.actorName||log.actorEmail||"—")}</strong><span>${esc(auditRole(log.actorRole))}</span></td>
+      <td class="audit-list-summary"><strong>${esc(summary.title)}</strong>${summary.detail?`<span>${esc(summary.detail)}</span>`:""}</td>
+      <td class="audit-list-action"><button type="button" class="btn btn-gray" data-audit-index="${index}">查看明細</button></td>
+    </tr>`;
+  }).join(""):'<tr><td colspan="4">目前沒有符合條件的操作紀錄</td></tr>';
+  table.querySelectorAll("[data-audit-index]").forEach(button=>{
+    button.addEventListener("click",()=>openAuditDetails(page[Number(button.dataset.auditIndex)]));
+  });
+  renderSimplePagination("auditPagination",total,auditCurrentPage,next=>{auditCurrentPage=next;renderAuditLogs()});
+}
 function changeAuditPageSize(){auditPageSize=parseInt($("auditPageSize").value);auditCurrentPage=1;renderAuditLogs()} window.changeAuditPageSize=changeAuditPageSize;function resetAuditFilter(){$("auditSearch").value="";$("auditActionFilter").value="";auditCurrentPage=1;renderAuditLogs()} window.resetAuditFilter=resetAuditFilter;
 async function loadLoginLogs(){if(!canAdmin())return;const snap=await getDocs(collection(db,"mailLoginLogs"));loginLogs=[];snap.forEach(s=>loginLogs.push({id:s.id,...s.data()}));loginLogs.sort((a,b)=>getTime(b.loginTime)-getTime(a.loginTime));renderLoginLogs()} window.loadLoginLogs=loadLoginLogs;
 function renderLoginLogs(){const total=Math.ceil(loginLogs.length/loginPageSize)||1;if(loginCurrentPage>total)loginCurrentPage=1;const page=loginLogs.slice((loginCurrentPage-1)*loginPageSize,loginCurrentPage*loginPageSize);$("loginCount").textContent=`(${loginLogs.length}筆)`;if($("loginPaginationCount"))$("loginPaginationCount").textContent=loginLogs.length;$("loginLogTable").innerHTML=page.length?page.map(l=>`<tr><td>${esc(formatDate(l.loginTime))}</td><td>${esc(l.name||"-")}</td><td>${esc(l.email||"-")}</td><td>${esc(l.role||"-")}</td></tr>`).join(""):`<tr><td colspan="4">目前沒有登入紀錄</td></tr>`;renderSimplePagination("loginPagination",total,loginCurrentPage,p=>{loginCurrentPage=p;renderLoginLogs()})}

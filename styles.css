@@ -202,7 +202,6 @@ button,input,select,textarea{font:inherit}
 .admin-wide-panel>.btn-green{margin-bottom:4px}
 #historyPage>.panel,#auditLogPage>.panel,#loginLogPage>.panel{min-width:0}
 #historyPage .table-wrap table{min-width:900px}
-#auditLogPage .table-wrap table{min-width:920px}
 #loginLogPage .table-wrap table{min-width:620px}
 
 @media(max-width:720px){
@@ -1018,4 +1017,34 @@ button,input,select,textarea{font:inherit}
   .general-dispatch-total-line{justify-self:center}
   .general-dispatch-paper footer small{justify-self:end;font-size:9pt}
   .general-dispatch-total{display:inline-block;width:92mm;padding:0 2mm;text-align:center;font-weight:600;border-bottom:1px solid #444}
+}
+
+#auditLogPage .audit-list-table{width:100%;min-width:0}
+#auditLogPage .audit-list-table th,#auditLogPage .audit-list-table td{text-align:left}
+.audit-list-table .audit-list-time{white-space:nowrap;color:#475569}
+.audit-list-actor strong,.audit-list-summary strong{display:block;color:#172554}
+.audit-list-actor span,.audit-list-summary span{display:block;margin-top:3px;color:#475569;font-size:13px;overflow-wrap:anywhere}
+#auditLogPage .audit-list-action{width:108px;text-align:right}
+.audit-list-action .btn{white-space:nowrap}
+.audit-details-dialog{width:min(680px,calc(100vw - 30px))}
+.audit-details-dialog .postal-dialog-heading h2{margin:0}
+.audit-details-dialog h3{margin-bottom:6px;font-size:17px;color:#172554;overflow-wrap:anywhere}
+.audit-details-dialog .audit-details-meta{margin:0 0 12px;overflow-wrap:anywhere;font-size:13px}
+.audit-details-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
+.audit-details-table th,.audit-details-table td{padding:8px;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
+.audit-details-table th:first-child{width:26%}
+.audit-details-table tbody th{color:#334155;background:#f8fafc}
+.audit-details-table .audit-field-changed td:last-child{background:#eff6ff;color:#1e3a8a}
+
+@media(max-width:640px){
+  #auditLogPage .audit-list-table,#auditLogPage .audit-list-table tbody{display:block;width:100%}
+  #auditLogPage .audit-list-table thead{display:none}
+  #auditLogPage .audit-list-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;border-bottom:1px solid #e2e8f0}
+  #auditLogPage .audit-list-row td{padding:0;border:0;font-size:13px}
+  .audit-list-row .audit-list-actor{grid-area:1 / 1}
+  .audit-list-row .audit-list-time{grid-area:1 / 2}
+  .audit-list-row .audit-list-summary{grid-column:1 / -1}
+  #auditLogPage .audit-list-row .audit-list-action{grid-column:2;width:auto}
+  .audit-details-dialog{padding:16px}
+  .audit-details-table th,.audit-details-table td{padding:7px 5px;font-size:13px}
 }
