@@ -1048,3 +1048,15 @@ button,input,select,textarea{font:inherit}
   .audit-details-dialog{padding:16px}
   .audit-details-table th,.audit-details-table td{padding:7px 5px;font-size:13px}
 }
+
+.mail-startup-screen{display:none;min-height:100vh;min-height:100dvh;place-items:center;padding:24px;text-align:center}
+html[data-mail-startup] .mail-startup-screen{display:grid}
+html[data-mail-startup] :is(#loginPage,#systemArea){display:none!important}
+.mail-startup-content{width:min(100%,380px);padding:32px;background:#fff;border:1px solid #dbe4f0;border-radius:24px;box-shadow:0 12px 32px rgba(15,23,42,.07)}
+.mail-startup-content h1{color:#0f172a;font-size:23px}
+.mail-startup-content p{margin-top:8px;color:#475569;font-size:15px}
+.mail-startup-content .btn{margin-top:18px}
+.mail-startup-spinner{display:block;width:34px;height:34px;margin:0 auto 16px;border:3px solid #dbeafe;border-top-color:#2563eb;border-radius:50%;animation:mail-startup-spin .85s linear infinite}
+html[data-mail-startup="loading"] .mail-startup-error,html[data-mail-startup="error"] :is(.mail-startup-spinner,.mail-startup-loading){display:none}
+@keyframes mail-startup-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mail-startup-spinner{animation:none}}

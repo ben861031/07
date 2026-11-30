@@ -1,3 +1,18 @@
+let mailStartupTimer;
+function setMailStartupState(state){
+  clearTimeout(mailStartupTimer);
+  const root=document.documentElement;
+  if(state){
+    root.dataset.mailStartup=state;
+  }else{
+    delete root.dataset.mailStartup;
+  }
+  if(state==="loading"){
+    mailStartupTimer=setTimeout(()=>setMailStartupState("error"),20000);
+  }
+}
+if(document.documentElement.dataset.mailStartup==="loading")setMailStartupState("loading");
+
 (async function initializeMailSystem(){
 const [
   { initializeApp },
@@ -28,7 +43,6 @@ let selectedSheetRecords=[],sheetMode="normal",activeReprintBatchNo="",activeRep
 let incomingSuggestionListSerial=0;
 let outgoingSuggestionListSerial=0,outgoingSuggestionEntries=[];
 let incomingSaveInProgress=false;
-let incomingStartupPending=true,outgoingStartupPending=true;
 const HISTORY_LIST_PAGE_SIZE=10;
 const historyListPages={print:1,general:1,bulk:1};
 let excelImportWorkbook=null,excelImportRows=[],excelImportMapping={},excelImportBusy=false,excelImportCurrentSheet="";
@@ -113,15 +127,9 @@ window.toggleTopMenu=toggleTopMenu;
 function toggleMobileNav(){const header=document.querySelector(".top-navbar"),expanded=header.classList.toggle("mobile-open");$("mobileNavToggle").setAttribute("aria-expanded",String(expanded));if(!expanded)closeTopMenus()}
 function closeMobileNav(){document.querySelector(".top-navbar")?.classList.remove("mobile-open");$("mobileNavToggle")?.setAttribute("aria-expanded","false")}
 window.toggleMobileNav=toggleMobileNav;
-function mailPageIsLoading(pageId){
-  if(pageId==="sheetPage")return incomingStartupPending;
-  if(pageId==="generalOutgoingPage"||pageId==="outgoingPage")return outgoingStartupPending;
-  if(pageId==="historyPage"||pageId==="statsPage")return incomingStartupPending||outgoingStartupPending;
-  return false;
-}
 document.addEventListener("click",event=>{if(!event.target.closest(".top-menu-group"))closeTopMenus()});
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeTopMenus()});
-function showPage(pageId,el){if(mailPageIsLoading(pageId)){showAppToast("郵件紀錄正在載入，請稍後再開啟。","info");return false}const adminPages=["deptPage","mailTypePage","memberPage","permissionPage","auditLogPage","loginLogPage"];if(!$(pageId)||(!canAdmin()&&adminPages.includes(pageId))||(pageId==="memberPage"&&!currentIsSystemAdmin)){pageId="registerPage";el=document.querySelector('[onclick*=registerPage]')}const current=document.querySelector(".page:not(.hidden)")?.id;if(current&&current!==pageId&&!confirmLeaveForm(current))return false;document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));$(pageId)?.classList.remove("hidden");document.querySelectorAll(".menu-item").forEach(i=>i.classList.remove("active"));if(el)el.classList.add("active");document.querySelectorAll(".top-menu-group").forEach(group=>group.classList.toggle("has-active",!!group.querySelector(".menu-item.active")));closeTopMenus();closeMobileNav();window.scrollTo({top:0,left:0,behavior:"auto"});if(pageId==="deptPage"){loadDepartments().catch(error=>{console.error("部門重新載入失敗",error);renderDepartmentMaintenanceError(error);});}if(pageId==="mailTypePage")loadMailTypes();if(pageId==="memberPage")loadMemberManagement(true).catch(error=>{console.error("人員重新載入失敗",error);const area=$("memberTableArea");if(area)area.innerHTML=`<div class="error-box">人員清單讀取失敗：${esc(error?.message||error)}</div>`});if(pageId==="permissionPage")loadUsers(true).catch(error=>{console.error("權限重新載入失敗",error);const area=$("userListArea");if(area)area.innerHTML=`<div class="error-box">權限清單讀取失敗：${esc(error?.message||error)}</div>`});if(window.lucide)lucide.createIcons();return true;}
+function showPage(pageId,el){const adminPages=["deptPage","mailTypePage","memberPage","permissionPage","auditLogPage","loginLogPage"];if(!$(pageId)||(!canAdmin()&&adminPages.includes(pageId))||(pageId==="memberPage"&&!currentIsSystemAdmin)){pageId="registerPage";el=document.querySelector('[onclick*=registerPage]')}const current=document.querySelector(".page:not(.hidden)")?.id;if(current&&current!==pageId&&!confirmLeaveForm(current))return false;document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));$(pageId)?.classList.remove("hidden");document.querySelectorAll(".menu-item").forEach(i=>i.classList.remove("active"));if(el)el.classList.add("active");document.querySelectorAll(".top-menu-group").forEach(group=>group.classList.toggle("has-active",!!group.querySelector(".menu-item.active")));closeTopMenus();closeMobileNav();window.scrollTo({top:0,left:0,behavior:"auto"});if(pageId==="deptPage"){loadDepartments().catch(error=>{console.error("部門重新載入失敗",error);renderDepartmentMaintenanceError(error);});}if(pageId==="mailTypePage")loadMailTypes();if(pageId==="memberPage")loadMemberManagement(true).catch(error=>{console.error("人員重新載入失敗",error);const area=$("memberTableArea");if(area)area.innerHTML=`<div class="error-box">人員清單讀取失敗：${esc(error?.message||error)}</div>`});if(pageId==="permissionPage")loadUsers(true).catch(error=>{console.error("權限重新載入失敗",error);const area=$("userListArea");if(area)area.innerHTML=`<div class="error-box">權限清單讀取失敗：${esc(error?.message||error)}</div>`});if(window.lucide)lucide.createIcons();return true;}
 window.showPage=showPage;
 document.querySelectorAll(".menu-item").forEach(item=>{item.setAttribute("role","button");item.tabIndex=0;item.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();item.click()}})});
 function restoreLastPage(){localStorage.removeItem("mailLastPage");showPage("registerPage",document.querySelector('[onclick*=registerPage]'))}
@@ -335,25 +343,6 @@ function resetMailForm(){
   renderIncomingRows([]);
   captureFormBaseline("registerPage");
 } window.resetMailForm=resetMailForm;
-function finishEarlyIncomingForm(){
-  const early=$("incomingEntryRows").querySelector("[data-early-boot]"),date=$("receiveDate").value;
-  const values=early?incomingRowValues(early):null;
-  const focused=early?.contains(document.activeElement)?document.activeElement:null;
-  const field=focused?.dataset.field;
-  const selection=focused?.tagName==="INPUT"?[focused.selectionStart,focused.selectionEnd]:null;
-  resetMailForm();
-  if(values&&(values.trackingNo||values.sender||values.receiver||values.remark||values.mailType!=="掛號"||date!==todayStr())){
-    renderIncomingRows([values]);
-    if(date)$("receiveDate").value=date;
-  }
-  if(field){
-    const control=$("incomingEntryRows").querySelector(`[data-field="${field}"]`);
-    control?.focus({preventScroll:true});
-    if(selection?.[0]!=null)control?.setSelectionRange(...selection);
-  }
-  $("incomingResetButton").disabled=false;
-}
-
 function hideIncomingValidation(){const box=$("incomingValidationMessage");box.hidden=true;box.textContent="";$("receiveDate").classList.remove("incoming-field-invalid");$("receiveDate").removeAttribute("aria-invalid")}
 function hideIncomingSaveStatus(){const box=$("incomingSaveStatus");box.hidden=true;box.textContent="";box.classList.remove("incoming-form-warning")}
 function showIncomingSaveStatus(message,warning=false){const box=$("incomingSaveStatus");box.textContent=message;box.hidden=false;box.classList.toggle("incoming-form-warning",warning)}
@@ -1488,11 +1477,14 @@ async function logout(){if(Object.keys(draftPageNames).some(hasUnsavedForm)&&!co
 let authRun=0;
 onAuthStateChanged(auth,async(user)=>{
   const run=++authRun;
-  incomingStartupPending=true;
-  outgoingStartupPending=true;
-  $("saveIncomingButton").disabled=true;
   currentIsSystemAdmin=false;
-  if(!user){document.documentElement.classList.remove("mail-returning");$("loginPage").style.display="flex";$("systemArea").style.display="none";return}
+  if(!user){
+    $("loginPage").style.display="flex";
+    $("systemArea").style.display="none";
+    setMailStartupState();
+    return;
+  }
+  setMailStartupState("loading");
   try{
     const email=normalizeMailEmail(user.email),snap=await getDocs(collection(db,"users"));
     let found=null;snap.forEach(s=>{const data=s.data();if(normalizeMailEmail(data.email)===email&&data.enabled===true)found=data});
@@ -1503,41 +1495,34 @@ onAuthStateChanged(auth,async(user)=>{
     let member=null;
     if(memberId){try{const memberSnap=await getDoc(doc(db,"members",memberId));if(memberSnap.exists())member={id:memberSnap.id,...memberSnap.data()}}catch(error){console.warn("共用人員主檔暫時無法讀取，沿用原郵件白名單登入",error)}}
     if(member?.active===false&&!currentIsSystemAdmin){alert("此共用人員帳號已停用，請洽系統管理員");await signOut(auth);return}
+    if(run!==authRun)return;
     currentRole=currentIsSystemAdmin?"admin":found.role||"user";currentUser=mailUserDisplayName(member,found,user);currentUserEmail=user.email;
     localStorage.setItem("mailUserRole",currentRole);localStorage.setItem("mailUserEmail",user.email);localStorage.setItem("mailUserName",currentUser);
-    $("sidebarUserName").textContent=currentUser;document.documentElement.classList.add("mail-returning");$("loginPage").style.display="none";
-    applyRoleAccess();restoreLastPage();$("systemArea").style.display="block";$("systemArea").style.opacity="1";
+    $("sidebarUserName").textContent=currentUser;
+    applyRoleAccess();
 
-    const incomingSetup=Promise.allSettled([loadDepartments(),loadMailTypes()]).then(results=>{
-      if(run===authRun)finishEarlyIncomingForm();
-      return results;
-    });
-    const incomingReady=Promise.all([
-      incomingSetup,
-      Promise.allSettled([loadMailRecords()])
-    ]).then(([settings,history])=>{
-      if(run===authRun){
-        incomingStartupPending=false;
-        $("saveIncomingButton").disabled=false;
-      }
-      return [...settings,...history];
-    });
-    const outgoingReady=Promise.allSettled([loadOutgoingBatches()]).then(results=>{
-      if(run===authRun)outgoingStartupPending=false;
-      return results;
-    });
+    await Promise.all([loadDepartments(),loadMailTypes(),loadMailRecords(),loadOutgoingBatches()]);
+    if(run!==authRun)return;
+    resetMailForm();
+    $("incomingResetButton").disabled=false;
+    $("saveIncomingButton").disabled=false;
+    restoreLastPage();
+    $("loginPage").style.display="none";
+    $("systemArea").style.display="block";
+    $("systemArea").style.opacity="1";
+    setMailStartupState();
     if(!sessionStorage.getItem("mailLoginLogged")){
       addDoc(collection(db,"mailLoginLogs"),{name:currentUser,email:user.email,role:currentRole,loginTime:new Date()})
         .then(()=>{if(run===authRun)sessionStorage.setItem("mailLoginLogged","true")})
         .catch(error=>console.warn("登入紀錄寫入失敗",error));
     }
-    const [incomingResults,outgoingResults]=await Promise.all([incomingReady,outgoingReady]);
+  }catch(error){
     if(run!==authRun)return;
-    const failed=[...incomingResults,...outgoingResults].filter(result=>result.status==="rejected");
-    if(failed.length){
-      console.error("系統初始化部分資料載入失敗",failed.map(result=>result.reason));
-      showAppToast("部分郵件資料載入失敗，請重新整理後再核對紀錄。","error");
-    }
-  }catch(error){console.error("登入驗證失敗",error);alert("登入驗證失敗："+(error?.message||error));await signOut(auth)}
+    console.error("郵件系統載入失敗",error);
+    setMailStartupState("error");
+  }
 });
-})();
+})().catch(error=>{
+  console.error("郵件系統初始化失敗",error);
+  setMailStartupState("error");
+});
