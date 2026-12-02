@@ -1221,6 +1221,39 @@ function clearExcelCellValue(cell){[...cell.children].filter(node=>["f","v","is"
 function setExcelCellText(xmlDoc,ref,value){const cell=getExcelCell(xmlDoc,ref);if(!cell)throw new Error(`Excel 範本缺少儲存格 ${ref}`);clearExcelCellValue(cell);cell.setAttribute("t","inlineStr");const inline=xmlDoc.createElementNS(EXCEL_NS,"is"),text=xmlDoc.createElementNS(EXCEL_NS,"t");text.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");text.textContent=String(value??"");inline.appendChild(text);cell.appendChild(inline)}
 function setExcelCellNumber(xmlDoc,ref,value){const cell=getExcelCell(xmlDoc,ref);if(!cell)throw new Error(`Excel 範本缺少儲存格 ${ref}`);clearExcelCellValue(cell);cell.removeAttribute("t");const node=xmlDoc.createElementNS(EXCEL_NS,"v");node.textContent=String(value);cell.appendChild(node)}
 function fillOutgoingExcelSheet(xmlText,data){const xmlDoc=new DOMParser().parseFromString(xmlText,"application/xml");if(xmlDoc.getElementsByTagName("parsererror").length)throw new Error("Excel 工作表 XML 解析失敗");const [year,month,day]=data.sendDate.split("-").map(Number),rocYear=year-1911;[["D3",rocYear],["G3",month],["J3",day],["D41",rocYear],["G41",month],["J41",day]].forEach(([ref,value])=>setExcelCellNumber(xmlDoc,ref,value));[["H5",data.senderName],["E6",data.representative],["R6",data.senderAddress],["AH6",data.senderPhone],["H43",data.senderName],["E44",data.representative],["R44",data.senderAddress],["AH44",data.senderPhone]].forEach(([ref,value])=>setExcelCellText(xmlDoc,ref,value));for(let index=0;index<20;index++){const item=data.items[index]||{};for(const row of [10+index,48+index]){setExcelCellText(xmlDoc,`C${row}`,item.trackingNo||"");setExcelCellText(xmlDoc,`H${row}`,item.receiverName||"");setExcelCellText(xmlDoc,`O${row}`,item.address||"");setExcelCellText(xmlDoc,`AC${row}`,item.returnReceipt?"ˇ":"");setExcelCellText(xmlDoc,`AE${row}`,"");setExcelCellText(xmlDoc,`AG${row}`,item.printedMatter?"ˇ":"");setExcelCellText(xmlDoc,`AI${row}`,item.weight||"");setExcelCellText(xmlDoc,`AL${row}`,item.postage||"");setExcelCellText(xmlDoc,`AO${row}`,item.contents||"")}}return new XMLSerializer().serializeToString(xmlDoc)}
+function markOutgoingExcelType(xmlText,mailType){
+  const typeRow={"限時掛號":2,"掛號函件":3,"快捷郵件":4}[mailType];
+  if(!Number.isInteger(typeRow))throw new Error("找不到大宗郵件種類："+mailType);
+  const drawingNs="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+  const shapeNs="http://schemas.openxmlformats.org/drawingml/2006/main";
+  const parser=new DOMParser();
+  const drawing=parser.parseFromString(xmlText,"application/xml");
+  if(drawing.documentElement.namespaceURI!==drawingNs||drawing.documentElement.localName!=="wsDr")throw new Error("Excel 範本圖形無法解析");
+  let nextId=Math.max(0,...Array.from(drawing.getElementsByTagNameNS(drawingNs,"cNvPr"),node=>Number(node.getAttribute("id"))))+1;
+  const emuPerPixel=9525;
+  // U:X 是種類文字所在欄位。從 T 欄尾端起畫，留出字形與橢圓之間的空隙。
+  const width=82*emuPerPixel,height=24*emuPerPixel,left=2773846;
+  const copies=[
+    {name:"執據",row:typeRow,top:619125},
+    {name:"存根",row:typeRow+38,top:10754139},
+  ];
+  for(const copy of copies){
+    const top=copy.top+(typeRow-2)*height;
+    const anchor=parser.parseFromString(
+      '<xdr:oneCellAnchor xmlns:xdr="'+drawingNs+'" xmlns:a="'+shapeNs+'">'+
+      '<xdr:from><xdr:col>19</xdr:col><xdr:colOff>'+6*emuPerPixel+'</xdr:colOff><xdr:row>'+(copy.row-1)+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>'+
+      '<xdr:ext cx="'+width+'" cy="'+height+'"/>'+
+      '<xdr:sp><xdr:nvSpPr><xdr:cNvPr id="'+nextId+'" name="郵件種類圈選（'+copy.name+'）"/><xdr:cNvSpPr/></xdr:nvSpPr>'+
+      '<xdr:spPr><a:xfrm><a:off x="'+left+'" y="'+top+'"/><a:ext cx="'+width+'" cy="'+height+'"/></a:xfrm>'+
+      '<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom><a:noFill/><a:ln w="9525"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></xdr:spPr></xdr:sp>'+
+      '<xdr:clientData fPrintsWithSheet="1"/></xdr:oneCellAnchor>',
+      "application/xml"
+    );
+    drawing.documentElement.appendChild(drawing.importNode(anchor.documentElement,true));
+    nextId++;
+  }
+  return new XMLSerializer().serializeToString(drawing);
+}
 async function removeExcelCalcChain(zip){const relPath="xl/_rels/workbook.xml.rels",typePath="[Content_Types].xml",relsFile=zip.file(relPath),typesFile=zip.file(typePath);if(relsFile){const rels=new DOMParser().parseFromString(await relsFile.async("string"),"application/xml");[...rels.documentElement.children].filter(node=>(node.getAttribute("Type")||"").endsWith("/calcChain")).forEach(node=>node.remove());zip.file(relPath,new XMLSerializer().serializeToString(rels))}if(typesFile){const types=new DOMParser().parseFromString(await typesFile.async("string"),"application/xml");[...types.documentElement.children].filter(node=>node.getAttribute("PartName")==="/xl/calcChain.xml").forEach(node=>node.remove());zip.file(typePath,new XMLSerializer().serializeToString(types))}zip.remove("xl/calcChain.xml")}
 async function downloadOutgoingExcel({skipValidation=false}={}){
   const data=outgoingFormData();
@@ -1231,10 +1264,14 @@ async function downloadOutgoingExcel({skipValidation=false}={}){
     const response=await fetch(templateUrl,{cache:"no-store"});
     if(!response.ok)throw new Error(`無法讀取 Excel 範本（${response.status}）`);
     const zip=await JSZip.loadAsync(await response.arrayBuffer());
-    for(const sheetPath of ["xl/worksheets/sheet2.xml","xl/worksheets/sheet3.xml","xl/worksheets/sheet4.xml"]){
-      const sheet=zip.file(sheetPath);
-      if(!sheet)throw new Error(`Excel 範本缺少 ${sheetPath}`);
+    for(const sheetNumber of [2,3,4]){
+      const sheetPath="xl/worksheets/sheet"+sheetNumber+".xml";
+      const drawingPath="xl/drawings/drawing"+(sheetNumber-1)+".xml";
+      const sheet=zip.file(sheetPath),drawing=zip.file(drawingPath);
+      if(!sheet)throw new Error("Excel 範本缺少 "+sheetPath);
+      if(!drawing)throw new Error("Excel 範本缺少 "+drawingPath);
       zip.file(sheetPath,fillOutgoingExcelSheet(await sheet.async("string"),data));
+      zip.file(drawingPath,markOutgoingExcelType(await drawing.async("string"),data.mailType));
     }
     await removeExcelCalcChain(zip);
     const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",compression:"DEFLATE"});
