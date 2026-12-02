@@ -357,7 +357,7 @@
           <div class="general-outgoing-list-heading">
             <div>
               <h2 class="detail-title"><i data-lucide="history" class="detail-title-icon"></i>一般寄件紀錄</h2>
-              <p class="page-desc">待補單號的郵件會優先顯示，可直接開啟補登。</p>
+              <p class="page-desc">依交寄日期由新到舊排列，可篩選待補號碼的郵件。</p>
             </div>
             <div class="general-history-actions">
               <button class="btn btn-gray" onclick="openOutgoingHistory()"><i data-lucide="search"></i>查看全部寄件</button>
@@ -367,6 +367,7 @@
           <div class="history-list-controls">
             <label>交寄日期<select id="generalHistoryDateFilter" onchange="changeHistoryListFilter('general')"><option value="">全部日期</option></select></label>
             <label>寄件公司<select id="generalHistoryCompanyFilter" onchange="changeHistoryListFilter('general')"><option value="">全部公司</option></select></label>
+            <label>單號狀態<select id="generalHistoryStatusFilter" onchange="changeHistoryListFilter('general')"><option value="">全部狀態</option><option value="pending">待補號碼</option></select></label>
             <span id="generalHistoryCount" class="history-list-count">共 0 筆</span>
           </div>
           <div id="generalOutgoingList" class="maintenance-list"></div>
@@ -642,6 +643,6 @@
 <script defer src="./scripts/postal-tracking.js?v=1.9.3"></script>
 <script defer src="./assets/postal/districts.js?v=1.9.27"></script>
 <script defer src="./scripts/postal-tools.js?v=1.9.27"></script>
-<script defer src="./app.js?v=1.9.40" onerror="document.documentElement.dataset.mailStartup='error'"></script>
+<script defer src="./app.js?v=1.9.41" onerror="document.documentElement.dataset.mailStartup='error'"></script>
 </body>
 </html>
