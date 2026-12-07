@@ -408,7 +408,7 @@
             <div class="form-group"><label>公司地址</label><input type="text" id="outgoingSenderAddress"></div>
             <div class="form-group"><label>電話號碼</label><input type="text" id="outgoingSenderPhone"></div>
           </div>
-          <div class="postal-suffix-strip" id="outgoingSuffixStrip"><div class="postal-suffix-main"><strong>郵局查詢後 8 碼</strong><div class="postal-suffix-value-line" aria-live="polite"><span id="outgoingSuffixStatus" class="postal-suffix-badge">待補登</span><code id="outgoingSuffixValue">尚未設定</code></div><small>完整查詢碼＝前 6 碼＋這組後 8 碼；印單仍使用前 6 碼</small></div><button class="btn btn-gray" type="button" onclick="openOutgoingSuffixDialog()">確認／修改後 8 碼</button><input type="hidden" id="outgoingPostalSuffix8"></div>
+          <div class="postal-suffix-strip" id="outgoingSuffixStrip"><div class="postal-suffix-main"><strong>郵局查詢後 8 碼</strong><div class="postal-suffix-value-line" aria-live="polite"><span id="outgoingSuffixStatus" class="postal-suffix-badge">待補登</span><code id="outgoingSuffixValue">尚未設定</code></div><small>原標籤查詢碼＝前 6 碼＋這組後 8 碼。郵局換貼時，可在進階欄位填入新 20 碼。</small></div><button class="btn btn-gray" type="button" onclick="openOutgoingSuffixDialog()">確認／修改後 8 碼</button><input type="hidden" id="outgoingPostalSuffix8"></div>
           <p id="outgoingCopyNotice" class="outgoing-copy-notice" role="status" hidden></p>
           <div class="outgoing-table-toolbar">
             <span>收件人與地址可查找兩種寄件的歷史名單；方向鍵或 Enter 移動欄位，最右側可調整名單順序</span>
@@ -416,7 +416,7 @@
           </div>
           <div class="table-wrap outgoing-entry-wrap">
             <table class="outgoing-entry-table">
-              <thead><tr><th>順序</th><th>掛號編號</th><th>收件人姓名</th><th>寄達地名（或地址）</th><th class="outgoing-advanced-col">回執</th><th class="outgoing-advanced-col">印刷物</th><th class="outgoing-advanced-col">重量</th><th class="outgoing-advanced-col">郵資</th><th class="outgoing-advanced-col">內裝物品名稱</th><th class="outgoing-advanced-col">完整碼例外</th><th class="outgoing-roster-col">操作</th></tr></thead>
+              <thead><tr><th>順序</th><th>掛號編號</th><th>收件人姓名</th><th>寄達地名（或地址）</th><th class="outgoing-advanced-col">回執</th><th class="outgoing-advanced-col">印刷物</th><th class="outgoing-advanced-col">重量</th><th class="outgoing-advanced-col">郵資</th><th class="outgoing-advanced-col">內裝物品名稱</th><th class="outgoing-advanced-col">個別郵局單號</th><th class="outgoing-roster-col">操作</th></tr></thead>
               <tbody id="outgoingEntryRows"></tbody>
             </table>
           </div>
@@ -643,6 +643,6 @@
 <script defer src="./scripts/postal-tracking.js?v=1.9.3"></script>
 <script defer src="./assets/postal/districts.js?v=1.9.27"></script>
 <script defer src="./scripts/postal-tools.js?v=1.9.27"></script>
-<script defer src="./app.js?v=1.9.41" onerror="document.documentElement.dataset.mailStartup='error'"></script>
+<script defer src="./app.js?v=1.9.42" onerror="document.documentElement.dataset.mailStartup='error'"></script>
 </body>
 </html>
