@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script defer src="./assets/vendor/lucide-1.80.0.min.js"></script>
 <script defer src="./scripts/init-icons.js?v=1.9.27"></script>
-<link rel="stylesheet" href="./styles.css?v=1.9.38">
+<link rel="stylesheet" href="./styles.css?v=1.9.44">
 </head>
 <body>
 <div id="mailStartupScreen" class="mail-startup-screen">
@@ -37,7 +37,7 @@
   <div class="app">
     <header class="top-navbar">
       <div class="brand-area"><span class="brand-icon"><i data-lucide="mails"></i></span><span class="brand-title">郵件收發管理系統</span></div>
-      <button type="button" class="mobile-nav-toggle" id="mobileNavToggle" aria-controls="mainNav" aria-expanded="false" onclick="toggleMobileNav()"><i data-lucide="menu"></i><span>功能選單</span></button>
+      <button type="button" class="mobile-nav-toggle" id="mobileNavToggle" aria-label="功能選單" aria-controls="mainNav topAccount" aria-expanded="false" onclick="toggleMobileNav()"><i data-lucide="menu" aria-hidden="true"></i><span aria-hidden="true">功能選單</span></button>
       <nav class="top-menu" id="mainNav" aria-label="主要功能列">
         <div class="top-menu-group" id="receiveWorkMenu">
           <button type="button" class="top-menu-button" aria-expanded="false" aria-controls="receiveWorkDropdown" onclick="toggleTopMenu('receiveWorkMenu')"><i data-lucide="inbox" class="menu-icon"></i><span>收件作業</span><i data-lucide="chevron-down" class="top-chevron"></i></button>
@@ -79,7 +79,7 @@
           </div>
         </div>
       </nav>
-      <div class="top-user-area"><i data-lucide="user-round" class="top-user-icon"></i><div class="top-user-text"><strong id="sidebarUserName">使用者</strong></div><button class="top-logout-btn" onclick="logout()">登出</button></div>
+      <div class="top-user-area" id="topAccount"><i data-lucide="user-round" class="top-user-icon"></i><div class="top-user-text"><strong id="sidebarUserName">使用者</strong></div><button class="top-logout-btn" onclick="logout()">登出</button></div>
     </header>
 
     <main class="main">
@@ -190,8 +190,9 @@
             </label>
           </div>
           <div class="incoming-help-line">
-            <i data-lucide="keyboard"></i>
-            <span>方向鍵／Enter 移動欄位；寄件人與收件人可輸入關鍵字或展開建議名單</span>
+            <i data-lucide="keyboard" aria-hidden="true"></i>
+            <span class="incoming-desktop-help">方向鍵／Enter 移動欄位；寄件人與收件人可輸入關鍵字或展開建議名單</span>
+            <span class="incoming-mobile-help">輸入關鍵字可找寄件人與收件人。</span>
           </div>
           <div class="table-wrap outgoing-entry-wrap">
             <table class="outgoing-entry-table incoming-entry-table">
@@ -446,7 +447,12 @@
             <div class="history-result-actions"><span class="record-count">共 <b id="recordCount">0</b> 筆</span><button class="btn btn-green" onclick="exportExcel()"><i data-lucide="file-spreadsheet"></i>匯出 Excel</button></div>
           </div>
           <div class="search-toolbar">
-            <div class="search-input-wrap"><i data-lucide="search"></i><input type="text" id="searchInput" class="search-main" placeholder="搜尋掛號編號、寄件人、收件人、部門、地址、備註"></div>
+            <div class="search-input-wrap">
+              <i data-lucide="search" aria-hidden="true"></i>
+              <input type="text" id="searchInput" class="search-main" placeholder=" " aria-describedby="mailSearchHint">
+              <label for="searchInput" class="mail-search-label">搜尋郵件</label>
+            </div>
+            <p id="mailSearchHint" class="mail-search-hint">可搜尋單號、寄件人、收件人、部門、地址或備註。</p>
             <div class="search-row">
               <div class="filter-card direction-filter-card"><i data-lucide="arrow-left-right"></i><select id="directionFilter" aria-label="選擇收件或寄件"><option value="incoming">收件（外部來信）</option><option value="outgoing">寄件（公司寄出）</option></select></div>
               <div class="filter-card"><i data-lucide="mail"></i><select id="typeFilter"><option value="">全部類型</option></select></div>

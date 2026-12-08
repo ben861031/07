@@ -96,6 +96,33 @@
 .search-input-wrap{position:relative;margin-bottom:14px}
 .search-input-wrap>svg{position:absolute;left:17px;top:50%;width:20px;height:20px;color:#94a3b8;transform:translateY(-50%);pointer-events:none}
 #historyPage .search-main{height:52px;margin:0;padding:0 18px 0 48px;border-radius:14px;box-shadow:none}
+#historyPage .search-input-wrap{margin-bottom:6px}
+#historyPage .search-main:focus{box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+#historyPage .search-input-wrap:focus-within>svg{color:#2563eb}
+
+.mail-search-label{
+  position:absolute;
+  top:50%;
+  left:42px;
+  padding:0 6px;
+  transform:translateY(-50%);
+  color:#475569;
+  font-size:15px;
+  line-height:1.3;
+  cursor:text;
+  transition:top .16s ease,font-size .16s ease,color .16s ease;
+}
+.search-main:focus+.mail-search-label,
+.search-main:not(:placeholder-shown)+.mail-search-label{
+  top:0;
+  border-radius:4px;
+  background:#fff;
+  font-size:12px;
+  font-weight:700;
+}
+.search-main:focus+.mail-search-label{color:#1d4ed8}
+.mail-search-hint{margin:0 0 14px;color:#64748b;font-size:12px;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.mail-search-label{transition:none}}
 #historyPage .search-row{display:grid;grid-template-columns:repeat(4,minmax(145px,1fr)) minmax(145px,auto) minmax(82px,auto);gap:10px;align-items:center}
 #historyPage .filter-card{width:100%;min-width:0;height:48px;padding:0 13px;border-radius:12px}
 #historyPage .filter-card i{flex-shrink:0}
@@ -165,6 +192,7 @@
 .incoming-apply-action svg{width:18px;height:18px}
 .incoming-help-line{display:flex;align-items:center;gap:8px;margin:4px 0 10px;color:#64748b;font-size:13px;font-weight:700}
 .incoming-help-line svg{width:18px;height:18px;color:#94a3b8;flex-shrink:0}
+.incoming-mobile-help{display:none}
 .receiver-combobox{position:relative;display:block;width:100%}
 .receiver-combobox input{width:100%;padding-right:42px!important}
 .receiver-combobox input::-webkit-calendar-picker-indicator{display:none!important}
@@ -893,9 +921,18 @@ button,input,select,textarea{font:inherit}
   .top-navbar{flex-wrap:wrap;gap:8px;padding:10px 14px;min-height:0}
   .brand-area{width:auto;flex:1;min-width:0;padding:0;border:0}
   .brand-title{overflow:hidden;text-overflow:ellipsis;font-size:17px}
-  .mobile-nav-toggle{display:inline-flex;order:2}
-  .top-user-area{order:3;width:100%;justify-content:flex-end;padding:7px 0 0;margin:0;border-top:1px solid #eef2f7}
-  .top-menu{display:none;order:4;width:100%;height:auto;max-height:60vh;overflow:auto;flex-basis:100%;flex-direction:column;gap:2px;margin:0;padding:5px 0;border-top:1px solid #eef2f7}
+  .mobile-nav-toggle{
+    display:inline-flex;order:2;flex:0 0 auto;align-items:center;justify-content:center;
+    width:44px;height:44px;padding:0;
+  }
+  .mobile-nav-toggle>span{display:none}
+  .mobile-nav-toggle[aria-expanded="true"]{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe}
+  .top-menu{display:none;order:3;width:100%;height:auto;max-height:60vh;overflow:auto;flex-basis:100%;flex-direction:column;gap:2px;margin:0;padding:5px 0;border-top:1px solid #eef2f7}
+  .top-user-area{order:4;width:100%;justify-content:flex-start;padding:8px 0 0;margin:0;border-top:1px solid #e2e8f0}
+  .top-navbar:not(.mobile-open)>.top-user-area{display:none}
+  .top-user-area .top-logout-btn{flex-shrink:0;margin-left:auto;min-height:44px}
+  #registerPage .incoming-help-line>svg,.incoming-desktop-help{display:none}
+  .incoming-mobile-help{display:inline}
   .top-navbar.mobile-open .top-menu{display:flex}
   .top-menu-group{display:block;width:100%}
   .top-menu-button{width:100%;height:42px;padding:0 11px;font-size:14px}
@@ -906,7 +943,7 @@ button,input,select,textarea{font:inherit}
   .top-dropdown .menu-item{height:42px;font-size:14px}
   .top-menu-group:hover .top-dropdown,.top-menu-group:focus-within .top-dropdown{transform:none}
 }
-@media(max-width:420px){.mobile-nav-toggle span{font-size:12px}.app-toast{right:15px;bottom:15px}.app-feedback-actions .btn{flex:1}}
+@media(max-width:420px){.app-toast{right:15px;bottom:15px}.app-feedback-actions .btn{flex:1}}
 @media print{.app-toast,.app-feedback-dialog,.mobile-nav-toggle{display:none!important}}
 
 /* v1.9.29: give the title and the five navigation groups separate visual space */
