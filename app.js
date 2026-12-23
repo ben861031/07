@@ -16,7 +16,7 @@ if(document.documentElement.dataset.mailStartup==="loading")setMailStartupState(
 (async function initializeMailSystem(){
 const [
   { initializeApp },
-  { getFirestore, collection, addDoc, getDocs, getDoc, updateDoc, deleteDoc, doc, deleteField, writeBatch, query, where, limit },
+  { getDocsFromServer, getDocFromServer, runTransaction, Timestamp, getFirestore, collection, addDoc, getDocs, getDoc, updateDoc, deleteDoc, doc, deleteField, writeBatch, query, where, limit },
   { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence }
 ]=await Promise.all([
   import("https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js"),
@@ -120,7 +120,7 @@ window.addEventListener("beforeunload",event=>{if(Object.keys(draftPageNames).so
 async function writeAuditLog({action,category,targetId="",targetLabel="",before=null,after=null}){try{await addDoc(collection(db,"mailAuditLogs"),{actorName:currentUser,actorEmail:currentUserEmail,actorRole:currentRole,action,category,targetId,targetLabel,before:compact(before),after:compact(after),createdAt:new Date()})}catch(e){console.error("audit fail",e)}}
 function compact(data){if(!data)return null;const out={};Object.entries(data).forEach(([k,v])=>{if(k==="id")return;if(v===null||["string","number","boolean"].includes(typeof v))out[k]=v});return out}
 
-function applyRoleAccess(){document.querySelectorAll(".admin-only").forEach(el=>el.style.display=canAdmin()?"":"none");$("memberMenu").style.display=currentIsSystemAdmin?"":"none";$("systemMenuTitle").style.display=canAdmin()?"":"none"}
+function applyRoleAccess(){document.querySelectorAll(".admin-only").forEach(el=>el.style.display=canAdmin()?"":"none");$("backupMenu").style.display=currentIsSystemAdmin?"":"none";$("memberMenu").style.display=currentIsSystemAdmin?"":"none";$("systemMenuTitle").style.display=canAdmin()?"":"none"}
 function closeTopMenus(){document.querySelectorAll(".top-menu-group.open").forEach(group=>{group.classList.remove("open");group.querySelector(".top-menu-button")?.setAttribute("aria-expanded","false")});const focused=document.activeElement;if(focused?.closest?.(".top-menu-group"))focused.blur()}
 function toggleTopMenu(id){const group=$(id),opening=!group?.classList.contains("open");closeTopMenus();if(opening&&group){group.classList.add("open");group.querySelector(".top-menu-button")?.setAttribute("aria-expanded","true")}}
 window.toggleTopMenu=toggleTopMenu;
@@ -129,7 +129,7 @@ function closeMobileNav(){document.querySelector(".top-navbar")?.classList.remov
 window.toggleMobileNav=toggleMobileNav;
 document.addEventListener("click",event=>{if(!event.target.closest(".top-menu-group"))closeTopMenus()});
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeTopMenus()});
-function showPage(pageId,el){const adminPages=["deptPage","mailTypePage","memberPage","permissionPage","auditLogPage","loginLogPage"];if(!$(pageId)||(!canAdmin()&&adminPages.includes(pageId))||(pageId==="memberPage"&&!currentIsSystemAdmin)){pageId="registerPage";el=document.querySelector('[onclick*=registerPage]')}const current=document.querySelector(".page:not(.hidden)")?.id;if(current&&current!==pageId&&!confirmLeaveForm(current))return false;document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));$(pageId)?.classList.remove("hidden");document.querySelectorAll(".menu-item").forEach(i=>i.classList.remove("active"));if(el)el.classList.add("active");document.querySelectorAll(".top-menu-group").forEach(group=>group.classList.toggle("has-active",!!group.querySelector(".menu-item.active")));closeTopMenus();closeMobileNav();window.scrollTo({top:0,left:0,behavior:"auto"});if(pageId==="deptPage"){loadDepartments().catch(error=>{console.error("部門重新載入失敗",error);renderDepartmentMaintenanceError(error);});}if(pageId==="mailTypePage")loadMailTypes();if(pageId==="memberPage")loadMemberManagement(true).catch(error=>{console.error("人員重新載入失敗",error);const area=$("memberTableArea");if(area)area.innerHTML=`<div class="error-box">人員清單讀取失敗：${esc(error?.message||error)}</div>`});if(pageId==="permissionPage")loadUsers(true).catch(error=>{console.error("權限重新載入失敗",error);const area=$("userListArea");if(area)area.innerHTML=`<div class="error-box">權限清單讀取失敗：${esc(error?.message||error)}</div>`});if(window.lucide)lucide.createIcons();return true;}
+function showPage(pageId,el){const adminPages=["deptPage","mailTypePage","memberPage","permissionPage","auditLogPage","loginLogPage","backupPage"];if(!$(pageId)||(!canAdmin()&&adminPages.includes(pageId))||(["memberPage","backupPage"].includes(pageId)&&!currentIsSystemAdmin)){pageId="registerPage";el=document.querySelector('[onclick*=registerPage]')}const current=document.querySelector(".page:not(.hidden)")?.id;if(current&&current!==pageId&&!confirmLeaveForm(current))return false;document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));$(pageId)?.classList.remove("hidden");document.querySelectorAll(".menu-item").forEach(i=>i.classList.remove("active"));if(el)el.classList.add("active");document.querySelectorAll(".top-menu-group").forEach(group=>group.classList.toggle("has-active",!!group.querySelector(".menu-item.active")));closeTopMenus();closeMobileNav();window.scrollTo({top:0,left:0,behavior:"auto"});if(pageId==="deptPage"){loadDepartments().catch(error=>{console.error("部門重新載入失敗",error);renderDepartmentMaintenanceError(error);});}if(pageId==="mailTypePage")loadMailTypes();if(pageId==="memberPage")loadMemberManagement(true).catch(error=>{console.error("人員重新載入失敗",error);const area=$("memberTableArea");if(area)area.innerHTML=`<div class="error-box">人員清單讀取失敗：${esc(error?.message||error)}</div>`});if(pageId==="permissionPage")loadUsers(true).catch(error=>{console.error("權限重新載入失敗",error);const area=$("userListArea");if(area)area.innerHTML=`<div class="error-box">權限清單讀取失敗：${esc(error?.message||error)}</div>`});if(window.lucide)lucide.createIcons();return true;}
 window.showPage=showPage;
 document.querySelectorAll(".menu-item").forEach(item=>{item.setAttribute("role","button");item.tabIndex=0;item.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();item.click()}})});
 function restoreLastPage(){localStorage.removeItem("mailLastPage");showPage("registerPage",document.querySelector('[onclick*=registerPage]'))}
@@ -1358,8 +1358,8 @@ async function toggleUser(id,enabled){if(blockUserAdminAction())return;const u=u
 async function deleteUser(id){if(blockUserAdminAction())return;const u=userList.find(x=>x.id===id);if(u?.role==="admin"){alert("管理員不可刪除");return}if(!await askAppConfirm("刪除使用者","確定刪除使用者？",{danger:true,confirmText:"刪除"}))return;await deleteDoc(doc(db,"users",id));await writeAuditLog({action:"permission",category:"user",targetId:id,targetLabel:u?.email,before:u,after:{deleted:true}});await loadUsers()} window.deleteUser=deleteUser;
 
 
-const AUDIT_ACTION_LABELS={create:"新增",update:"修改",delete:"刪除",print:"列印",reprint:"補印",permission:"權限異動",login:"登入"};
-const AUDIT_CATEGORY_LABELS={
+const AUDIT_ACTION_LABELS={restore:"還原",create:"新增",update:"修改",delete:"刪除",print:"列印",reprint:"補印",permission:"權限異動",login:"登入"};
+const AUDIT_CATEGORY_LABELS={backup:"郵件備份",
   mailRecord:"收件",outgoingMailRecord:"一般寄件",outgoingMailBatch:"大宗寄件",outgoingMailImport:"寄件匯入",
   department:"部門",mailType:"收件類型",user:"使用者權限",member:"共用人員",signSheet:"簽收單"
 };
@@ -1522,8 +1522,53 @@ document.addEventListener("change",event=>{const target=event.target;if(!(target
 async function logout(){if(Object.keys(draftPageNames).some(hasUnsavedForm)&&!confirm("尚有未儲存的郵件資料。登出後這些修改會遺失，確定登出？"))return;await signOut(auth);resetMailForm();resetGeneralOutgoingForm(true);resetOutgoingForm();sessionStorage.removeItem("mailLoginLogged");localStorage.removeItem("mailUserRole");localStorage.removeItem("mailUserEmail");localStorage.removeItem("mailUserName")} window.logout=logout;
 
 let authRun=0;
+window.openMailBackup=async menu=>{
+  if(!currentIsSystemAdmin||!canAdmin()||!showPage("backupPage",menu))return;
+  const root=$("backupBody"),session=authRun,uid=auth.currentUser?.uid;
+  if(root.childElementCount)return;
+  root.textContent="正在開啟備份工具…";
+  const guard=()=>{
+    if(!uid||session!==authRun||uid!==auth.currentUser?.uid||!currentIsSystemAdmin||!canAdmin())throw Error("登入狀態已變更，請重新登入");
+  };
+  try{
+    const {mount}=await import("./scripts/backup.mjs?v=1.9.46");
+    guard();
+    mount(root,{
+      project:firebaseConfig.projectId,Timestamp,guard,esc,full:PostalTracking.fullNumber,
+      excel:()=>loadDocumentLibrary("XLSX"),
+      async authorize(){
+        guard();
+        const role=(await getDocFromServer(doc(db,"users",uid))).data();
+        guard();
+        if(role?.role!=="admin"||role.enabled===false)throw Error("僅限啟用中的總系統管理員");
+      },
+      async read(key){
+        guard();
+        const snap=await getDocsFromServer(collection(db,key));
+        guard();
+        return snap.docs.map(d=>({id:d.id,data:d.data()}));
+      },
+      async insert(rows){
+        guard();
+        return runTransaction(db,async tx=>{
+          guard();
+          const role=(await tx.get(doc(db,"users",uid))).data();
+          if(role?.role!=="admin"||role.enabled===false)throw Error("無還原權限");
+          const refs=rows.map(r=>doc(db,r.key,r.id));
+          const existing=await Promise.all(refs.map(ref=>tx.get(ref)));
+          guard();
+          if(existing.some(s=>s.exists()))throw Error("資料已變動，請重新預覽");
+          rows.forEach((r,i)=>tx.set(refs[i],r.data));
+          tx.set(doc(collection(db,"mailAuditLogs")),{actorName:currentUser,actorEmail:currentUserEmail,actorRole:currentRole,action:"restore",category:"backup",targetLabel:"補回 "+rows.length+" 筆",after:{count:rows.length},createdAt:new Date()});
+        });
+      },
+      async refresh(){guard();await Promise.all([loadMailRecords(),loadOutgoingBatches(),loadDepartments(),loadMailTypes()]);renderOutgoingSenderProfiles()}
+    });
+  }catch(e){if(session===authRun)root.textContent="無法開啟備份工具，請重新進入。"+e.message}
+};
 onAuthStateChanged(auth,async(user)=>{
   const run=++authRun;
+  $("backupBody").replaceChildren();$("backupMenu").style.display="none";
   currentIsSystemAdmin=false;
   if(!user){
     $("loginPage").style.display="flex";

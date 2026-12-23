@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script defer src="./assets/vendor/lucide-1.80.0.min.js"></script>
 <script defer src="./scripts/init-icons.js?v=1.9.27"></script>
-<link rel="stylesheet" href="./styles.css?v=1.9.44">
+<link rel="stylesheet" href="./styles.css?v=1.9.46">
 </head>
 <body>
 <div id="mailStartupScreen" class="mail-startup-screen">
@@ -75,6 +75,7 @@
             <div class="menu-item admin-only" id="memberMenu" data-tooltip="人員管理" onclick="showPage('memberPage',this)"><i data-lucide="contact-round" class="menu-icon"></i><span>人員管理</span></div>
             <div class="menu-item admin-only" id="permissionMenu" data-tooltip="權限管理" onclick="showPage('permissionPage',this)"><i data-lucide="users" class="menu-icon"></i><span>權限管理</span></div>
             <div class="menu-item admin-only" id="auditLogMenu" data-tooltip="操作紀錄" onclick="if(showPage('auditLogPage',this)) loadAuditLogs();"><i data-lucide="history" class="menu-icon"></i><span>操作紀錄</span></div>
+            <button type="button" class="menu-item admin-only" style="display:none" id="backupMenu" onclick="openMailBackup(this)"><i data-lucide="database" class="menu-icon"></i><span>備份與還原</span></button>
             <div class="menu-item admin-only" id="loginLogMenu" data-tooltip="登入紀錄" onclick="if(showPage('loginLogPage',this)) loadLoginLogs();"><i data-lucide="log-in" class="menu-icon"></i><span>登入紀錄</span></div>
           </div>
         </div>
@@ -551,6 +552,13 @@
         </div>
       </section>
 
+      <section id="backupPage" class="page hidden">
+        <div class="panel">
+          <h2 class="detail-title"><i data-lucide="database" class="detail-title-icon"></i>備份與還原</h2>
+          <p class="page-desc">僅限總系統管理員。建議在無人編輯時備份，檔案含個資，請存放於公司限制存取的資料夾。</p>
+          <div id="backupBody"></div>
+        </div>
+      </section>
       <section id="loginLogPage" class="page hidden">
         <div class="panel">
           <h2 class="detail-title"><i data-lucide="log-in" class="detail-title-icon"></i>登入紀錄 <span id="loginCount">(0筆)</span></h2>
@@ -649,6 +657,6 @@
 <script defer src="./scripts/postal-tracking.js?v=1.9.3"></script>
 <script defer src="./assets/postal/districts.js?v=1.9.27"></script>
 <script defer src="./scripts/postal-tools.js?v=1.9.27"></script>
-<script defer src="./app.js?v=1.9.42" onerror="document.documentElement.dataset.mailStartup='error'"></script>
+<script defer src="./app.js?v=1.9.46" onerror="document.documentElement.dataset.mailStartup='error'"></script>
 </body>
 </html>

@@ -1097,3 +1097,27 @@ html[data-mail-startup] :is(#loginPage,#systemArea){display:none!important}
 html[data-mail-startup="loading"] .mail-startup-error,html[data-mail-startup="error"] :is(.mail-startup-spinner,.mail-startup-loading){display:none}
 @keyframes mail-startup-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.mail-startup-spinner{animation:none}}
+#backupMenu{font-family:inherit;text-align:left;width:100%;background:transparent;border:0}
+#backupMenu:hover,#backupMenu.active{background:#eff6ff;color:#1d4ed8}
+#backupPage .bk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:18px;margin-top:24px}
+#backupPage .bk-grid section{display:flex;flex-direction:column;align-items:start;padding:22px;border:1px solid #dae4f1;border-radius:18px;background:#f8fafc}
+#backupPage h3{margin:0;font-size:18px}
+#backupBody p{line-height:1.7;color:#475569;margin:12px 0 18px}
+#backupBody .bk-actions,#backupBody .bk-totals{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:auto}
+#backupBody .bk-actions>*{width:auto;max-width:100%}
+#backupBody .bk-actions select,#bkSearch{min-height:42px;border-radius:10px;padding:8px 12px;border:1px solid #cbd5e1;background:white}
+#backupBody .bk-totals span{padding:8px 12px;background:#f1f5f9;border-radius:10px}
+#backupBody .bk-totals b,#backupBody #bkStatus,#bkList strong{color:#1d4ed8}
+#backupBody #bkStatus.bk-error{color:#b91c1c}
+#backupBody #bkFile{display:none}
+#bkList{margin:16px 0}
+#bkList label{display:grid;grid-template-columns:24px 112px 1fr 90px;align-items:center;gap:10px;border-bottom:1px solid #e2e8f0;padding:12px 4px;font-size:14px;overflow-wrap:anywhere}
+#bkList label input{width:18px;height:18px;min-height:0;margin:0}
+#bkList label span{font-weight:400}
+#bkList label:has(:disabled) strong{color:#64748b}
+@media(max-width:650px){
+#bkList label{grid-template-columns:22px 1fr auto}
+#bkList label span{grid-column:2/-1;grid-row:2}
+#backupPage .bk-grid section{padding:16px}
+#backupBody .bk-actions button{flex:auto}
+}
