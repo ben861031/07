@@ -652,11 +652,11 @@
   <div id="auditDetailsContent"></div>
 </dialog>
 <div id="appToast" class="app-toast" role="status" aria-live="polite" hidden><span id="appToastMessage"></span><button type="button" id="appToastClose" aria-label="關閉訊息">×</button></div>
-<dialog id="shareTrackingDialog" class="app-feedback-dialog share-tracking-dialog" aria-labelledby="shareTrackingTitle"><h2 id="shareTrackingTitle">分享郵局查詢資訊</h2><p>確認以下內容後，可直接複製貼到 LINE 或 Email。</p><textarea id="shareTrackingText" readonly aria-label="寄件與郵局查詢資訊"></textarea><div class="app-feedback-actions"><button type="button" class="btn btn-gray" onclick="document.getElementById('shareTrackingDialog').close()">關閉</button><button type="button" class="btn btn-primary" id="copyTrackingShareButton" onclick="copyTrackingShareText()">複製內容</button></div></dialog>
+<dialog id="shareTrackingDialog" class="app-feedback-dialog share-tracking-dialog" aria-labelledby="shareTrackingTitle"><h2 id="shareTrackingTitle">分享郵局查詢資訊</h2><p>確認以下內容後，可直接複製貼到 LINE 或 Email。</p><textarea id="shareTrackingText" readonly aria-label="郵件與郵局查詢資訊"></textarea><div class="app-feedback-actions"><button type="button" class="btn btn-gray" onclick="document.getElementById('shareTrackingDialog').close()">關閉</button><button type="button" class="btn btn-primary" id="copyTrackingShareButton" onclick="copyTrackingShareText()">複製內容</button></div></dialog>
 <script defer src="./scripts/mail-import.js?v=1.9.22"></script>
 <script defer src="./scripts/postal-tracking.js?v=1.9.3"></script>
 <script defer src="./assets/postal/districts.js?v=1.9.27"></script>
 <script defer src="./scripts/postal-tools.js?v=1.9.27"></script>
-<script defer src="./app.js?v=1.9.46" onerror="document.documentElement.dataset.mailStartup='error'"></script>
+<script defer src="./app.js?v=1.9.47" onerror="document.documentElement.dataset.mailStartup='error'"></script>
 </body>
 </html>
