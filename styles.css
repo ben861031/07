@@ -1166,3 +1166,15 @@ html[data-mail-startup="loading"] .mail-startup-error,html[data-mail-startup="er
 #queryMore button:last-child:hover{background:#fff1f2}
 @media(max-width:760px){#mailTable .query-row-actions{grid-template-columns:repeat(3,42px)}#mailTable .query-row-actions.sent{grid-template-columns:repeat(2,42px)}#mailTable .query-icon{height:42px}}
 @media print{#queryMore{display:none}}
+
+#historyPage .table-wrap table.outgoing-results{table-layout:auto}
+#historyPage .table-wrap table.outgoing-results th:nth-child(1){width:10%}
+#historyPage .table-wrap table.outgoing-results th:nth-child(2){width:9%}
+#historyPage .table-wrap table.outgoing-results th:nth-child(3){width:17%}
+#historyPage .table-wrap table.outgoing-results th:nth-child(4){width:17%}
+#historyPage .table-wrap table.outgoing-results th:nth-child(5){width:24%}
+#historyPage .table-wrap table.outgoing-results th:nth-child(6){width:8%}
+#historyPage .table-wrap table.outgoing-results th:nth-child(7){width:7%}
+#historyPage .table-wrap table.outgoing-results th:nth-child(8){width:8%}
+#historyPage .table-wrap table.outgoing-results td:is(:nth-child(1),:nth-child(3)){white-space:nowrap}
+#historyPage .table-wrap table.outgoing-results td:is(:nth-child(4),:nth-child(5)){max-width:none;overflow-wrap:anywhere}
