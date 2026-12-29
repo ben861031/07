@@ -1122,34 +1122,6 @@ html[data-mail-startup="loading"] .mail-startup-error,html[data-mail-startup="er
 #backupBody .bk-actions button{flex:auto}
 }
 
-#registerPage .incoming-row-actions .row-action-group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-#registerPage .incoming-row-actions .row-action-btn{min-width:0;padding:0 6px;white-space:nowrap}
-#registerPage .proxy-toggle.has-proxy,.proxy-tag{color:#115e59;background:#ecfdf5;border-color:#99e0cf}
-.proxy-tag{display:table;max-width:100%;margin:5px auto 0;border:1px solid #b9e6db;padding:3px 9px;font-size:12px;font-weight:600;border-radius:12px;overflow-wrap:anywhere}
-.proxy-editor{margin-top:6px}
-#registerPage .proxy-editor select,#proxyBatch select,#proxySearch{box-sizing:border-box;width:100%;min-width:0;border:1px solid #b6cadc;border-radius:10px;background:#fff;padding:9px;font:inherit;color:#1e293b}
-.proxy-tag[hidden],.proxy-editor[hidden],#proxyBatch [hidden],#proxyOpen[hidden]{display:none!important}
-#proxyBatch{width:min(800px,94vw);max-height:92dvh;overflow:auto}
-#proxyBatch[open]{display:flex;flex-direction:column}
-#proxyBatch p{font-size:14px;margin:0 0 12px}
-#proxyTools,#proxyNav,#proxyBatch .app-feedback-actions{display:flex;gap:8px;align-items:center}
-#proxyBatch .btn{min-height:40px;white-space:nowrap;padding:8px 12px;font-size:14px}
-#proxyNav{justify-content:center;font-size:14px}
-#proxyList{overflow:auto;margin:12px 0;max-height:48vh;min-height:90px}
-.proxy-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,30%);gap:12px;align-items:center;border-bottom:1px solid #e2e8f0;padding:12px 4px;font-size:14px}
-.proxy-item label{display:flex;gap:10px;align-items:center;cursor:pointer;overflow-wrap:anywhere}
-.proxy-item input{width:18px;height:18px;flex-shrink:0}
-.proxy-item small{display:block;font-size:13px;margin-top:5px;color:#52647c}
-.proxy-item b,#proxyStatus{color:#1d4ed8}
-#proxyStatus{margin:12px 0;font-size:14px}
-@media(max-width:760px){
-.proxy-tag{margin-left:0}
-#proxyBatch{padding:16px}
-.proxy-item{grid-template-columns:1fr;gap:6px}
-#proxyBatch .app-feedback-actions{flex-wrap:wrap}
-#proxyBatch .btn{padding:8px}
-}
-
 #historyPage .table-wrap th:last-child,#mailTable td:last-child{width:1%;text-align:center;white-space:nowrap}
 #mailTable .query-row-actions{display:grid;grid-template-columns:repeat(3,36px);gap:5px;min-width:0;align-items:center;justify-content:center}
 #mailTable .query-row-actions.sent{grid-template-columns:repeat(2,36px)}
