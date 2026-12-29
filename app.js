@@ -251,8 +251,8 @@ function incomingRowHtml(item={}, index=0){
     <td data-label="掛號／單號"><input data-field="trackingNo" value="${esc(item.trackingNo||"")}" style="width:100%;padding:9px;border:1px solid #dbe4f0;border-radius:8px;"></td>
     <td class="incoming-sender-cell" data-label="寄件人／寄件單位"><div class="receiver-combobox"><input data-field="sender" value="${esc(item.sender||"")}" list="incomingSenderOptions" autocomplete="off" aria-label="寄件人或寄件單位，可輸入關鍵字或展開歷史名單"><button type="button" class="receiver-combobox-toggle" aria-label="展開歷史寄件人或寄件單位" onclick="openSenderSuggestions(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div></td>
     <td data-label="收件部門"><select data-field="department" style="width:100%;border:1px solid #dbe4f0;border-radius:8px;padding:8px;font-size:14px;background:#fff">${deptHtml}</select></td>
-    <td class="incoming-receiver-cell" data-label="收件人"><div class="receiver-combobox"><input data-field="receiver" value="${esc(item.receiver||"")}" list="${receiverListId}" autocomplete="off" aria-label="收件人，可輸入姓名或展開近期收件人"><button type="button" class="receiver-combobox-toggle" aria-label="展開近期收件人" onclick="openReceiverSuggestions(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><datalist id="${receiverListId}" class="receiver-suggestion-list"></datalist></div></td>
-    <td class="incoming-row-actions"><input type="hidden" data-field="remark" value="${esc(item.remark||"")}">${item.id?'<span class="editing-row-note">編輯既有資料</span>':'<div class="row-action-group"><button type="button" class="btn btn-gray row-action-btn" title="複製上一列內容" onclick="copyPreviousIncomingRow(this)">複製</button><button type="button" class="btn btn-gray row-action-btn" title="在下方新增空白列" onclick="addBlankIncomingRow(this)">新增</button><button type="button" class="btn btn-red row-action-btn" title="刪除這一列" onclick="removeIncomingRow(this)">刪除</button></div>'}</td>
+    <td class="incoming-receiver-cell" data-label="收件人"><div class="receiver-combobox"><input data-field="receiver" value="${esc(item.receiver||"")}" list="${receiverListId}" autocomplete="off" aria-label="收件人，可輸入姓名或展開近期收件人"><button type="button" class="receiver-combobox-toggle" aria-label="展開近期收件人" onclick="openReceiverSuggestions(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><datalist id="${receiverListId}" class="receiver-suggestion-list"></datalist></div><span class="proxy-tag" hidden></span>${proxyEditor(item)}</td>
+    <td class="incoming-row-actions"><input type="hidden" data-field="remark" value="${esc(item.remark||"")}">${item.id?'<span class="editing-row-note">編輯既有資料</span>'+proxyControl():'<div class="row-action-group">'+proxyControl()+'<button type="button" class="btn btn-gray row-action-btn" title="複製上一列內容" onclick="copyPreviousIncomingRow(this)">複製</button><button type="button" class="btn btn-gray row-action-btn" title="在下方新增空白列" onclick="addBlankIncomingRow(this)">新增</button><button type="button" class="btn btn-red row-action-btn" title="刪除這一列" onclick="removeIncomingRow(this)">刪除</button></div>'}</td>
   </tr>`;
 }
 function renderIncomingRows(items=[]){
@@ -271,6 +271,7 @@ function refreshIncomingRows(){
     const sender=row.querySelector('[data-field="sender"]').value.trim();
     const receiver=row.querySelector('[data-field="receiver"]').value.trim();
     const dept=row.querySelector('[data-field="department"]').value;
+    displayProxy(row);
     const isComplete = sender && receiver && dept;
     row.classList.toggle("is-complete", Boolean(isComplete));
     if(isComplete) count++;
@@ -282,12 +283,14 @@ function bindIncomingGrid(){
   const body=$("incomingEntryRows");
   body.oninput=()=>{hideIncomingSaveStatus();refreshIncomingRows()};
   body.onchange=event=>{
+    if(["department","proxyDepartment"].includes(event.target.dataset.field))syncProxy(event.target.closest("tr"),event.target.dataset.field);
     if(event.target?.dataset?.field==="department")refreshIncomingReceiverSuggestions(event.target.closest("tr"));
     hideIncomingSaveStatus();
     refreshIncomingRows();
   };
   $("receiveDate").onchange=()=>{hideIncomingSaveStatus();if(!$("incomingValidationMessage").hidden)validateIncomingForm(false)};
   body.onkeydown=event=>{
+    if(event.target?.dataset?.field==="proxyDepartment")return;
     if(event.target?.dataset?.field&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"].includes(event.key)){
       event.preventDefault();
       moveIncomingCell(event.target,event.key);
@@ -331,7 +334,157 @@ function refreshIncomingReceiverSuggestions(row){if(!row)return;const department
 function refreshAllIncomingReceiverSuggestions(){document.querySelectorAll(".incoming-entry-row").forEach(refreshIncomingReceiverSuggestions)}
 function openSenderSuggestions(button){const input=button.closest(".receiver-combobox")?.querySelector('[data-field="sender"]');if(!input)return;input.focus();try{if(typeof input.showPicker==="function")input.showPicker()}catch(error){console.debug("寄件人建議選單需由瀏覽器自動展開",error)}} window.openSenderSuggestions=openSenderSuggestions;
 function openReceiverSuggestions(button){const input=button.closest(".receiver-combobox")?.querySelector('[data-field="receiver"]');if(!input)return;input.focus();try{if(typeof input.showPicker==="function")input.showPicker()}catch(error){console.debug("收件人建議選單需由瀏覽器自動展開",error)}} window.openReceiverSuggestions=openReceiverSuggestions;
-function incomingRowValues(row){const value=name=>row.querySelector(`[data-field="${name}"]`)?.value||"";return {mailType:value("mailType"),trackingNo:value("trackingNo"),sender:value("sender"),department:value("department"),receiver:value("receiver"),remark:value("remark")}}
+// 收件部門供搜尋與統計使用，簽收單按交付部門分組。
+function deliveryRecord(record){
+  return record.proxyDepartment?{...record,department:record.proxyDepartment}:record;
+}
+function keepPrintHistory(before,patch){
+  if(before?.printed&&!before.printSnapshot){
+    patch.printSnapshot={...printSnapshotOf(deliveryRecord(before)),reconstructed:true};
+  }
+}
+function proxyOptions(value=""){
+  const names=departmentList.map(d=>d.name);
+  if(value&&!names.includes(value))names.push(value);
+  return names.map(name=>`<option value="${esc(name)}" ${name===value?"selected":""}>${esc(name)}</option>`).join("");
+}
+function proxyControl(){
+  return `<button type="button" class="btn btn-gray row-action-btn proxy-toggle" aria-expanded="false" onclick="toggleProxy(this)">代收</button>`;
+}
+function proxyEditor(item){
+  return `<div class="proxy-editor" hidden><select data-field="proxyDepartment" aria-label="代收部門"><option value="">無代收（交原部門）</option>${proxyOptions(item.proxyDepartment)}</select></div>`;
+}
+function displayProxy(row,expanded){
+  const el=row.querySelector(".proxy-editor"),btn=row.querySelector(".proxy-toggle"),badge=row.querySelector(".proxy-tag");
+  const val=el.querySelector("select").value;
+  if(expanded!==undefined)el.hidden=!expanded;
+  btn.setAttribute("aria-expanded",String(!el.hidden));
+  btn.classList.toggle("has-proxy",!!val);
+  badge.hidden=!val;
+  badge.textContent=val?val+"代收":"";
+}
+window.toggleProxy=btn=>{
+  const row=btn.closest("tr"),editor=row.querySelector(".proxy-editor");
+  displayProxy(row,editor.hidden);
+  if(!editor.hidden)editor.querySelector("select").focus();
+};
+function syncProxy(row,field){
+  const select=row.querySelector('[data-field="proxyDepartment"]');
+  if(select.value&&select.value===row.querySelector('[data-field="department"]').value){
+    select.value="";
+    showAppToast("與收件部門相同，已改為交原部門。");
+  }
+  displayProxy(row,field==="proxyDepartment"?false:undefined);
+}
+function proxyChip(r){
+  return r.proxyDepartment?`<span class="proxy-tag">${esc(r.proxyDepartment)}代收</span>`:"";
+}
+
+window.openProxyBatch=()=>{
+  if($("directionFilter").value==="outgoing")return;
+  const records=getFilteredRecords();
+  if(!records.length){showAppToast("目前沒有可修正的收件資料。");return}
+  const dialog=$("proxyBatch"),body=$("proxyList"),status=$("proxyStatus"),apply=$("proxyApply");
+  const chosen=new Map(),uid=auth.currentUser?.uid,session=authRun;
+  let reviewing=false,busy=false,page=0;
+  const recipientDept=r=>r.proxyDepartment||r.department;
+  const opts=proxyOptions();
+  const summary=r=>[formatDate(r.receiveDate),r.receiver,r.sender,r.trackingNo,r.printed?"已列印":"未列印"].filter(Boolean).join(" · ");
+  const filtered=()=>{
+    const kw=$("proxySearch").value.trim().toLowerCase();
+    return records.filter(r=>(summary(r)+" "+r.department+" "+recipientDept(r)).toLowerCase().includes(kw));
+  };
+  const ok=(r,dept)=>!!dept&&dept!==r.department&&dept!==recipientDept(r);
+  function update(){
+    const invalid=[...chosen].filter(([r,dept])=>!ok(r,dept)).length;
+    status.textContent="已選 "+chosen.size+" 筆"+(invalid?"，請為 "+invalid+" 筆選擇不同的實際部門":"");
+    apply.textContent=reviewing?"確認修正 "+chosen.size+" 筆":"預覽修正";
+    apply.disabled=!chosen.size||invalid>0||chosen.size>50;
+    $("proxyBack").hidden=!reviewing;
+    $("proxyTools").hidden=reviewing;
+    $("proxyNav").hidden=reviewing;
+    $("proxyTitle").textContent=reviewing?"確認代收修正":"批次修正代收";
+  }
+  function render(){
+    const list=reviewing?[...chosen.keys()]:filtered();
+    const shown=reviewing?list:list.slice(page*20,page*20+20);
+    $("proxyPage").textContent=(page+1)+" / "+Math.max(1,Math.ceil(list.length/20))+" 頁，共 "+list.length+" 筆";
+    $("proxyPrev").disabled=page===0;
+    $("proxyNext").disabled=(page+1)*20>=list.length;
+    body.innerHTML=shown.map((r,i)=>{
+      const target=chosen.get(r)||"";
+      const change=reviewing?`<b>${esc(r.department)} → ${esc(target)}</b>`:`<select aria-label="第 ${i+1} 筆實際收件部門"><option value="">實際收件部門</option>${opts}</select>`;
+      return `<div class="proxy-item"><label>${reviewing?"":`<input type="checkbox" ${chosen.has(r)?"checked":""}>`}<span><strong>${esc(summary(r))}</strong><small>原登錄 ${esc(r.department)}　·　${esc(recipientDept(r))}代收</small></span></label>${change}</div>`;
+    }).join("")||"<p>查無符合的收件資料</p>";
+    if(!reviewing)Array.from(body.children).forEach((el,i)=>{
+      const r=shown[i];if(!r)return;
+      const check=el.querySelector("input"),select=el.querySelector("select");
+      select.value=chosen.get(r)||"";
+      for(const option of select.options)if(option.value&&!ok(r,option.value))option.disabled=true;
+      const set=on=>{
+        if(on&&!chosen.has(r)&&chosen.size>=50){check.checked=false;select.value="";status.textContent="一次最多 50 筆，請分批修正。";return}
+        check.checked=on;
+        if(on)chosen.set(r,select.value);
+        else{chosen.delete(r);select.value=""}
+        update();
+      };
+      check.onchange=()=>set(check.checked);
+      select.onchange=()=>set(true);
+    });
+    body.scrollTop=0;
+    update();
+  }
+  function close(){if(!busy)dialog.close()}
+  dialog.oncancel=e=>{if(busy)e.preventDefault()};
+  dialog.onclose=()=>{body.replaceChildren();apply.onclick=null;dialog.oncancel=null;for(const e of dialog.querySelectorAll("button,input,select")){e.onclick=null;e.oninput=null;e.disabled=false}};
+  $("proxySearch").value="";
+  $("proxySearch").oninput=()=>{page=0;render()};
+  $("proxyPrev").onclick=()=>{page--;render()};
+  $("proxyNext").onclick=()=>{page++;render()};
+  $("proxyCancel").onclick=close;
+  $("proxyBack").onclick=()=>{reviewing=false;render()};
+  $("proxyClear").onclick=()=>{chosen.clear();render()};
+  apply.onclick=async()=>{
+    if(busy||!chosen.size||chosen.size>50||[...chosen].some(([r,d])=>!ok(r,d)))return;
+    if(!reviewing){reviewing=true;render();return}
+    const entries=[...chosen];
+    if(entries.some(([r])=>Array.from(document.querySelectorAll(".incoming-entry-row")).some(row=>row.dataset.id===r.id))){
+      status.textContent="有勾選的郵件正在收件登錄編輯中，請先結束編輯。";return;
+    }
+    busy=true;
+    dialog.querySelectorAll("button,input,select").forEach(el=>el.disabled=true);
+    status.textContent="正在核對並修正…";
+    try{
+      await runTransaction(db,async tx=>{
+        if(!uid||session!==authRun||uid!==auth.currentUser?.uid)throw Error("請重新登入");
+        const refs=entries.map(([r])=>doc(db,"mailRecords",r.id));
+        const snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
+        const changes=[];
+        entries.forEach(([r,dept],i)=>{
+          const live=snaps[i].data();
+          if(!live||["department","proxyDepartment","receiver","sender","receiveDate","trackingNo","printed","printBatchNo","mailType"].some(k=>live[k]!==r[k]))throw Error("資料已變更，請重新整理後再選取");
+          const patch={department:dept,proxyDepartment:recipientDept(live)};
+          keepPrintHistory(live,patch);
+          tx.update(refs[i],patch);
+          changes.push({id:r.id,receiver:r.receiver||"",from:r.department,to:dept,proxy:patch.proxyDepartment});
+        });
+        tx.set(doc(collection(db,"mailAuditLogs")),{actorName:currentUser,actorEmail:currentUserEmail,actorRole:currentRole,action:"update",category:"mailRecord",targetLabel:"批次修正代收 "+entries.length+" 筆",after:{count:entries.length,changes},createdAt:new Date()});
+      });
+    }catch(e){
+      busy=false;
+      dialog.querySelectorAll("button,input,select").forEach(el=>el.disabled=false);
+      status.textContent="修正未確認完成。"+e.message+"，請重新整理核對。";
+      apply.disabled=true;
+      return;
+    }
+    busy=false;close();
+    try{await loadMailRecords();showAppToast("已修正 "+entries.length+" 筆，原列印批次已保留。")}
+    catch{showAppToast("已完成修正，請重新整理核對清單。","error")}
+  };
+  render();dialog.showModal();
+};
+
+function incomingRowValues(row){const value=name=>row.querySelector(`[data-field="${name}"]`)?.value||"";return {mailType:value("mailType"),trackingNo:value("trackingNo"),sender:value("sender"),department:value("department"),proxyDepartment:value("proxyDepartment"),receiver:value("receiver"),remark:value("remark")}}
 function copyPreviousIncomingRow(button){const row=button.closest("tr"),rows=[...document.querySelectorAll(".incoming-entry-row")],index=rows.indexOf(row);if(index<=0){alert("第一列沒有上一列可以複製");return}const values=incomingRowValues(rows[index-1]);Object.entries(values).forEach(([field,value])=>{const control=row.querySelector(`[data-field="${field}"]`);if(control)control.value=value});row.dataset.id="";refreshIncomingReceiverSuggestions(row);refreshIncomingRows();row.querySelector('[data-field="trackingNo"]').focus()} window.copyPreviousIncomingRow=copyPreviousIncomingRow;
 function addBlankIncomingRow(button){const row=button.closest("tr"),index=[...document.querySelectorAll(".incoming-entry-row")].indexOf(row);row.insertAdjacentHTML("afterend",incomingRowHtml({mailType:currentMailTypes()[0]||"掛號"},index+1));const added=row.nextElementSibling;refreshIncomingReceiverSuggestions(added);refreshIncomingRows();added.querySelector('[data-field="mailType"]').focus()} window.addBlankIncomingRow=addBlankIncomingRow;
 function removeIncomingRow(button){const row=button.closest("tr"),rows=[...document.querySelectorAll(".incoming-entry-row")];if(rows.length===1){renderIncomingRows([]);return}row.remove();refreshIncomingRows()} window.removeIncomingRow=removeIncomingRow;
@@ -355,7 +508,7 @@ function readIncomingEntries(){
       mailType: get("mailType"),
       trackingNo: get("trackingNo"),
       sender: get("sender"),
-      department: get("department"),
+      department: get("department"),proxyDepartment:get("proxyDepartment"),
       receiver: get("receiver"),
       remark: get("remark")
     }}
@@ -368,7 +521,7 @@ function validateIncomingForm(focusError=true){
   if(date)$("receiveDate").removeAttribute("aria-invalid");else $("receiveDate").setAttribute("aria-invalid","true");
   for(const entry of entries){
     const {row,item,index}=entry;
-    const started=Boolean(item.id||item.trackingNo||item.sender||item.receiver||item.remark);
+    const started=Boolean(item.id||item.trackingNo||item.sender||item.receiver||item.proxyDepartment||item.remark);
     const missing=started?[["sender","寄件人／寄件單位"],["department","收件部門"],["receiver","收件人"]].filter(([field])=>!item[field]):[];
     row.classList.toggle("incoming-row-invalid",missing.length>0);
     for(const field of ["sender","department","receiver"]){const control=row.querySelector(`[data-field="${field}"]`),invalid=missing.some(([name])=>name===field);control.classList.toggle("incoming-field-invalid",invalid);if(invalid)control.setAttribute("aria-invalid","true");else control.removeAttribute("aria-invalid")}
@@ -396,9 +549,11 @@ async function saveMailRecord(){
     let baseTime=Date.now();
     const batch=writeBatch(db),audits=[];
     for(const {row,item} of entries){
-      const data={receiveDate:date, mailType:item.mailType, trackingNo:item.trackingNo, sender:item.sender, department:item.department, receiver:item.receiver, remark:item.remark};
+      const data={receiveDate:date, mailType:item.mailType, trackingNo:item.trackingNo, sender:item.sender, department:item.department, proxyDepartment:item.proxyDepartment, receiver:item.receiver, remark:item.remark};
+      if(!item.id&&!item.proxyDepartment)delete data.proxyDepartment;
       if(item.id){
         const before=mailRecords.find(r=>r.id===item.id);
+        keepPrintHistory(before,data);
         batch.update(doc(db,"mailRecords",item.id),data);
         audits.push({action:"update",targetId:item.id,targetLabel:mailLabel(data),before,after:{...before,...data}});
         updated++;
@@ -930,11 +1085,11 @@ function compareMailDateOrder(a,b,dateField){
   return getTime(b[dateField])-getTime(a[dateField])||getTime(b.createdTime)-getTime(a.createdTime);
 }
 
-function getFilteredRecords(){const kw=($("searchInput")?.value||"").toLowerCase();const type=$("typeFilter")?.value||"";const dept=$("deptFilter")?.value||"";const printed=$("printedFilter")?.value||"";const start=$("dateStart")?.value||"";const end=$("dateEnd")?.value||"";return mailRecords.filter(r=>{const text=[r.trackingNo,r.sender,r.department,r.receiver,r.remark,r.mailType].join(" ").toLowerCase();return (!kw||text.includes(kw))&&(!type||r.mailType===type)&&(!dept||r.department===dept)&&(!printed||(printed==="printed"?r.printed:!r.printed))&&(!start||r.receiveDate>=start)&&(!end||r.receiveDate<=end)}).sort((a,b)=>compareMailDateOrder(a,b,"receiveDate"))}
+function getFilteredRecords(){const kw=($("searchInput")?.value||"").toLowerCase();const type=$("typeFilter")?.value||"";const dept=$("deptFilter")?.value||"";const printed=$("printedFilter")?.value||"";const start=$("dateStart")?.value||"";const end=$("dateEnd")?.value||"";return mailRecords.filter(r=>{const text=[r.trackingNo,r.sender,r.department,r.proxyDepartment,r.receiver,r.remark,r.mailType].join(" ").toLowerCase();return (!kw||text.includes(kw))&&(!type||r.mailType===type)&&(!dept||r.department===dept)&&(!printed||(printed==="printed"?r.printed:!r.printed))&&(!start||r.receiveDate>=start)&&(!end||r.receiveDate<=end)}).sort((a,b)=>compareMailDateOrder(a,b,"receiveDate"))}
 function normalizedOutgoingRecords(){const general=generalOutgoingRecords.map(record=>({...record,sourceType:"general",sourceLabel:record.entrySource==="excel"?"Excel 匯入":"一般寄件",trackingStatus:generalOutgoingTrackingStatus(record),senderDisplay:record.senderName||"",postalTrackingNo:PostalTracking.validFull(generalPostalDigits(record.trackingNo))?generalPostalDigits(record.trackingNo):""}));const bulk=outgoingBatches.flatMap(batch=>(batch.items||[]).map((item,index)=>({...item,sourceType:"bulk",sourceLabel:"大宗寄件",batchId:batch.id,batchNo:batch.batchNo||batch.id,sendDate:batch.sendDate,createdTime:batch.createdTime,mailType:batch.mailType,senderName:batch.senderName,senderDisplay:batch.senderName||"",postalTrackingNo:PostalTracking.fullNumber(item,batch),trackingStatus:item.trackingNo?"completed":"pending",itemNo:index+1})));return [...general,...bulk].map(record=>({...record,originalMailType:record.mailType,mailType:outgoingTypeGroup(record.mailType)}))}
 function getFilteredOutgoingRecords(){const kw=($("searchInput")?.value||"").toLowerCase(),type=$("typeFilter")?.value||"",source=$("outgoingSourceFilter")?.value||"",status=$("printedFilter")?.value||"",start=$("dateStart")?.value||"",end=$("dateEnd")?.value||"";return normalizedOutgoingRecords().filter(record=>{const text=[record.trackingNo,record.postalTrackingNo,record.receiverName,record.address,record.senderName,record.batchNo,record.recordNo,record.remark,record.mailType,record.originalMailType,record.sourceLabel].join(" ").toLowerCase();return (!kw||text.includes(kw))&&(!type||record.mailType===type)&&(!source||record.sourceType===source)&&(!status||record.trackingStatus===status)&&(!start||record.sendDate>=start)&&(!end||record.sendDate<=end)}).sort((a,b)=>compareMailDateOrder(a,b,"sendDate"))}
 function setSelectOptions(select,options,current){select.innerHTML=options.map(option=>`<option value="${esc(option.value)}">${esc(option.label)}</option>`).join("");select.value=options.some(option=>option.value===current)?current:""}
-function syncHistoryFilterMode(outgoing){const deptCard=$("deptFilter").closest(".filter-card"),statusSelect=$("printedFilter"),sourceCard=document.querySelector(".outgoing-source-filter"),typeSelect=$("typeFilter"),currentType=typeSelect.value,currentStatus=statusSelect.value;deptCard.style.display=outgoing?"none":"";sourceCard.hidden=!outgoing;sourceCard.style.display=outgoing?"": "none";const types=outgoing?[...new Set([...generalOutgoingTypes(),...generalOutgoingRecords.map(record=>record.mailType),...outgoingBatches.map(batch=>batch.mailType)].map(outgoingTypeGroup).filter(Boolean))]:currentMailTypes();setSelectOptions(typeSelect,[{value:"",label:"全部類型"},...types.map(type=>({value:type,label:type}))],outgoing?outgoingTypeGroup(currentType):currentType);const statuses=outgoing?[{value:"",label:"全部寄件狀態"},{value:"pending",label:"待補單號"},{value:"completed",label:"已有單號"},{value:"not_required",label:"無須單號"}]:[{value:"",label:"全部列印狀態"},{value:"unprinted",label:"未列印"},{value:"printed",label:"已列印"}];setSelectOptions(statusSelect,statuses,currentStatus);$("dateStartLabel").textContent=outgoing?"交寄日期起":"收件日期起";$("dateEndLabel").textContent=outgoing?"交寄日期迄":"收件日期迄"}
+function syncHistoryFilterMode(outgoing){$("proxyOpen").hidden=outgoing;const deptCard=$("deptFilter").closest(".filter-card"),statusSelect=$("printedFilter"),sourceCard=document.querySelector(".outgoing-source-filter"),typeSelect=$("typeFilter"),currentType=typeSelect.value,currentStatus=statusSelect.value;deptCard.style.display=outgoing?"none":"";sourceCard.hidden=!outgoing;sourceCard.style.display=outgoing?"": "none";const types=outgoing?[...new Set([...generalOutgoingTypes(),...generalOutgoingRecords.map(record=>record.mailType),...outgoingBatches.map(batch=>batch.mailType)].map(outgoingTypeGroup).filter(Boolean))]:currentMailTypes();setSelectOptions(typeSelect,[{value:"",label:"全部類型"},...types.map(type=>({value:type,label:type}))],outgoing?outgoingTypeGroup(currentType):currentType);const statuses=outgoing?[{value:"",label:"全部寄件狀態"},{value:"pending",label:"待補單號"},{value:"completed",label:"已有單號"},{value:"not_required",label:"無須單號"}]:[{value:"",label:"全部列印狀態"},{value:"unprinted",label:"未列印"},{value:"printed",label:"已列印"}];setSelectOptions(statusSelect,statuses,currentStatus);$("dateStartLabel").textContent=outgoing?"交寄日期起":"收件日期起";$("dateEndLabel").textContent=outgoing?"交寄日期迄":"收件日期迄"}
 function outgoingQueryStatusBadge(record){if(record.trackingNo&&!record.postalTrackingNo)return '<span class="badge badge-yellow">待補完整碼</span>';const className=record.trackingStatus==="pending"?"badge-yellow":record.trackingStatus==="completed"?"badge-green":"badge-gray";return `<span class="badge ${className}">${generalOutgoingStatusLabel(record.trackingStatus)}</span>`}
 function renderActiveFilterChips(){const area=$("activeFilterChips");if(!area)return;const filters=[["searchInput","關鍵字"],["typeFilter","類型"],["outgoingSourceFilter","來源"],["deptFilter","部門"],["printedFilter","狀態"],["dateStart","起日"],["dateEnd","迄日"]].filter(([id])=>$(id)?.value&&!(id==="deptFilter"&&$("directionFilter").value==="outgoing")&&!(id==="outgoingSourceFilter"&&$("directionFilter").value!=="outgoing"));area.replaceChildren();area.hidden=!filters.length;if(!filters.length)return;const label=document.createElement("span");label.textContent="已套用：";area.appendChild(label);for(const [id,name] of filters){const field=$(id),value=field.tagName==="SELECT"?field.selectedOptions[0]?.textContent:field.value;const button=document.createElement("button");button.type="button";button.className="active-filter-chip";button.textContent=`${name}：${value} ×`;button.setAttribute("aria-label",`清除${name}篩選`);button.onclick=()=>{field.value="";currentPage=1;renderMailTable()};area.appendChild(button)}}
 const POSTAL_TRACKING_URL="https://postserv.post.gov.tw/pstmail/main_mail.html";
@@ -943,8 +1098,66 @@ function shareableNumber(record,outgoing){
   const number=PostalTracking.digits(outgoing?record.postalTrackingNo:record.trackingNo);
   return PostalTracking.validFull(number)?number:"";
 }
-function trackingShareButton(record,index,outgoing){
-  return shareableNumber(record,outgoing)?`<button type="button" class="btn btn-gray share-tracking-btn" data-share-index="${index}">分享查詢</button>`:"";
+const queryPaths={
+  edit:'M15 5l4 4M4 20l4-1L21 6a2.8 2.8 0 0 0-4-4L4 15z',
+  batch:'M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v2M3 7v12a2 2 0 0 0 2 2h14l3-11H7L4 20',
+  share:'M9 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8.6 10.5l6.8-4M8.6 13.5l6.8 4',
+  more:'M5 12h.1M12 12h.1M19 12h.1'
+};
+function queryActions(row,index,outgoing){
+  const button=(key,label)=>`<button type="button" class="query-icon query-${key} ${key==="share"?"share-tracking-btn":""}" title="${label}" aria-label="${label}" data-row="${index}" data-query="${key}" ${key==="more"?'aria-controls="queryMore" aria-expanded="false"':""}>${key==="pending"?label:`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${key==="more"?3.5:1.9}" aria-hidden="true"><path d="${queryPaths[key]}"/></svg>`}</button>`;
+  const primary=outgoing&&row.sourceType!=="general"?button("batch","開啟批次"):outgoing&&row.trackingStatus==="pending"?button("pending","補登號碼"):button("edit","編輯");
+  const share=shareableNumber(row,outgoing)?button("share","分享查詢"):"";
+  return `<div class="query-row-actions ${outgoing?"sent":"received"}">${primary}${share}${outgoing?"":button("more","更多操作")}</div>`;
+}
+let queryAnchor=null;
+function closeQueryMore(){
+  if(!queryAnchor)return;
+  queryAnchor.setAttribute("aria-expanded","false");
+  queryAnchor=null;
+  $("queryMore").hidden=true;
+  $("queryMore").onclick=null;
+}
+document.addEventListener("click",e=>{if(queryAnchor&&!queryAnchor.contains(e.target)&&!$("queryMore").contains(e.target))closeQueryMore()});
+document.addEventListener("keydown",e=>{if(queryAnchor&&e.key==="Escape"){const anchor=queryAnchor;closeQueryMore();anchor.focus()}});
+document.addEventListener("focusin",e=>{if(queryAnchor&&!queryAnchor.contains(e.target)&&!$("queryMore").contains(e.target))closeQueryMore()});
+window.addEventListener("scroll",closeQueryMore,true);
+window.addEventListener("resize",closeQueryMore);
+function openQueryMore(anchor,r){
+  const same=queryAnchor===anchor;
+  closeQueryMore();
+  if(same)return;
+  queryAnchor=anchor;
+  anchor.setAttribute("aria-expanded","true");
+  const el=$("queryMore"),rect=anchor.getBoundingClientRect();
+  el.firstElementChild.textContent=r.printed?"改為未列印":"標記為已列印";
+  el.hidden=false;
+  el.style.left=Math.max(8,Math.min(innerWidth-8,rect.right)-el.offsetWidth)+"px";
+  el.style.top=(rect.bottom+el.offsetHeight+12<innerHeight?rect.bottom+6:Math.max(8,rect.top-el.offsetHeight-6))+"px";
+  el.onclick=e=>{
+    const btn=e.target.closest("button");
+    if(!btn)return;
+    closeQueryMore();
+    anchor.focus({preventScroll:true});
+    if(btn===el.firstElementChild)togglePrinted(r.id,!!r.printed);
+    else deleteMail(r.id);
+  };
+  el.firstElementChild.focus({preventScroll:true});
+}
+function bindQueryRows(table,rows,outgoing){
+  closeQueryMore();
+  table.onclick=e=>{
+    const btn=e.target.closest("button[data-query]");
+    if(!btn)return;
+    const r=rows[Number(btn.dataset.row)];
+    switch(btn.dataset.query){
+      case "edit":return outgoing?editGeneralOutgoingRecord(r.id,false):editMail(r.id);
+      case "batch":return editOutgoingBatch(r.batchId);
+      case "pending":return editGeneralOutgoingRecord(r.id,true);
+      case "share":return openTrackingShare(r,outgoing);
+      case "more":return openQueryMore(btn,r);
+    }
+  };
 }
 function openTrackingShare(record,outgoing){
   const number=shareableNumber(record,outgoing);
@@ -976,13 +1189,13 @@ function postalTrackingLink(value,allowAny=false){
 function postalTrackingCell(record){if(record.postalTrackingNo)return postalTrackingLink(record.postalTrackingNo);return record.trackingNo?`${esc(record.trackingNo)}<br><small class="postal-pending">待補完整碼</small>`:"-"}
 const POSTAL_INCOMING_TYPES=new Set(["掛號","掛號包裹","限掛","限時掛號","快捷","快捷郵件","國內快捷","掛號函件"]);
 function incomingPostalTrackingCell(record){const number=String(record.trackingNo||"").trim(),type=String(record.mailType||"").trim();return number&&POSTAL_INCOMING_TYPES.has(type)?postalTrackingLink(number,true):esc(number||"-")}
-function renderMailTable(){const table=$("mailTable");if(!table)return;const outgoing=$("directionFilter")?.value==="outgoing";syncHistoryFilterMode(outgoing);renderActiveFilterChips();const filtered=outgoing?getFilteredOutgoingRecords():getFilteredRecords();$("recordCount").textContent=filtered.length;if($("paginationRecordCount"))$("paginationRecordCount").textContent=filtered.length;const total=Math.ceil(filtered.length/pageSize)||1;if(currentPage>total)currentPage=1;const pageRows=filtered.slice((currentPage-1)*pageSize,currentPage*pageSize),head=table.closest("table").querySelector("thead");if(outgoing){head.innerHTML="<tr><th>交寄日期</th><th>類型</th><th>掛號號碼</th><th>收件人</th><th>寄達地址</th><th>寄件公司</th><th>來源</th><th>狀態</th><th>操作</th></tr>";table.innerHTML=pageRows.length?pageRows.map((record,index)=>{const action=record.sourceType==="general"?`<button class="btn ${record.trackingStatus==="pending"?"btn-yellow":"btn-gray"}" onclick="editGeneralOutgoingRecord('${record.id}',${record.trackingStatus==="pending"})">${record.trackingStatus==="pending"?"補登號碼":"編輯"}</button>`:`<button class="btn btn-gray" onclick="editOutgoingBatch('${record.batchId}')">開啟批次</button>`;return `<tr><td>${esc(formatDate(record.sendDate))}</td><td>${esc(record.mailType)}</td><td>${postalTrackingCell(record)}</td><td>${esc(record.receiverName)}</td><td class="outgoing-address-cell">${esc(record.address)}</td><td>${esc(record.senderDisplay||"-")}</td><td><span class="badge badge-gray">${esc(record.sourceLabel)}</span></td><td>${outgoingQueryStatusBadge(record)}</td><td><div class="query-row-actions">${action}${trackingShareButton(record,index,true)}</div></td></tr>`}).join(""):`<tr><td colspan="9">目前沒有符合條件的寄件資料</td></tr>`}else{head.innerHTML="<tr><th>收件日期</th><th>類型</th><th>掛號 / 單號</th><th>寄件人</th><th>部門</th><th>收件人</th><th>狀態</th><th>操作</th></tr>";table.innerHTML=pageRows.length?pageRows.map((r,index)=>`<tr><td>${esc(formatDate(r.receiveDate))}</td><td>${esc(r.mailType)}</td><td>${incomingPostalTrackingCell(r)}</td><td>${esc(r.sender)}</td><td>${esc(r.department)}</td><td>${esc(r.receiver)}</td><td>${r.printed?'<span class="badge badge-green">已列印</span>':'<span class="badge badge-yellow">未列印</span>'}</td><td><div class="query-row-actions"><button class="btn btn-gray" onclick="editMail('${r.id}')">編輯</button>${trackingShareButton(r,index,false)}<button class="btn btn-gray" onclick="togglePrinted('${r.id}',${!!r.printed})">${r.printed?'改未列印':'標記列印'}</button> <button class="btn btn-red" onclick="deleteMail('${r.id}')">刪除</button></div></td></tr>`).join(""):`<tr><td colspan="8">目前沒有符合條件的郵件資料</td></tr>`}table.querySelectorAll(".share-tracking-btn").forEach(button=>button.addEventListener("click",()=>openTrackingShare(pageRows[Number(button.dataset.shareIndex)],outgoing)));renderPagination(total)}
+function renderMailTable(){const table=$("mailTable");if(!table)return;const outgoing=$("directionFilter")?.value==="outgoing";syncHistoryFilterMode(outgoing);renderActiveFilterChips();const filtered=outgoing?getFilteredOutgoingRecords():getFilteredRecords();$("recordCount").textContent=filtered.length;if($("paginationRecordCount"))$("paginationRecordCount").textContent=filtered.length;const total=Math.ceil(filtered.length/pageSize)||1;if(currentPage>total)currentPage=1;const pageRows=filtered.slice((currentPage-1)*pageSize,currentPage*pageSize),head=table.closest("table").querySelector("thead");if(outgoing){head.innerHTML="<tr><th>交寄日期</th><th>類型</th><th>掛號號碼</th><th>收件人</th><th>寄達地址</th><th>寄件公司</th><th>來源</th><th>狀態</th><th>操作</th></tr>";table.innerHTML=pageRows.length?pageRows.map((record,index)=>{return `<tr><td>${esc(formatDate(record.sendDate))}</td><td>${esc(record.mailType)}</td><td>${postalTrackingCell(record)}</td><td>${esc(record.receiverName)}</td><td class="outgoing-address-cell">${esc(record.address)}</td><td>${esc(record.senderDisplay||"-")}</td><td><span class="badge badge-gray">${esc(record.sourceLabel)}</span></td><td>${outgoingQueryStatusBadge(record)}</td><td>${queryActions(record,index,true)}</td></tr>`}).join(""):`<tr><td colspan="9">目前沒有符合條件的寄件資料</td></tr>`}else{head.innerHTML="<tr><th>收件日期</th><th>類型</th><th>掛號 / 單號</th><th>寄件人</th><th>部門</th><th>收件人</th><th>狀態</th><th>操作</th></tr>";table.innerHTML=pageRows.length?pageRows.map((r,index)=>`<tr><td>${esc(formatDate(r.receiveDate))}</td><td>${esc(r.mailType)}</td><td>${incomingPostalTrackingCell(r)}</td><td>${esc(r.sender)}</td><td>${esc(r.department)}</td><td>${esc(r.receiver)}${proxyChip(r)}</td><td>${r.printed?'<span class="badge badge-green">已列印</span>':'<span class="badge badge-yellow">未列印</span>'}</td><td>${queryActions(r,index,false)}</td></tr>`).join(""):`<tr><td colspan="8">目前沒有符合條件的郵件資料</td></tr>`}bindQueryRows(table,pageRows,outgoing);renderPagination(total)}
 function renderCompactPagination(id,total,current,onChange){const area=$(id);if(!area)return;area.innerHTML="";area.classList.add("compact-pagination","select-pagination");const createButton=(label,page,ariaLabel)=>{const button=document.createElement("button");button.type="button";button.className="btn pagination-btn pagination-nav";button.textContent=label;button.setAttribute("aria-label",ariaLabel);button.disabled=page===current;button.onclick=()=>{if(page!==current)onChange(page)};return button};area.appendChild(createButton("上一頁",Math.max(1,current-1),"上一頁"));const label=document.createElement("label");label.className="pagination-jump";const hidden=document.createElement("span");hidden.className="sr-only";hidden.textContent="選擇頁面";const select=document.createElement("select");select.className="pagination-page-select";select.setAttribute("aria-label",`選擇頁面，共 ${total} 頁`);for(let page=1;page<=total;page++){const option=document.createElement("option");option.value=String(page);option.textContent=`第 ${page} / ${total} 頁`;option.selected=page===current;select.appendChild(option)}select.onchange=()=>onChange(Number(select.value));label.append(hidden,select);area.appendChild(label);area.appendChild(createButton("下一頁",Math.min(total,current+1),"下一頁"))}
 function renderPagination(total){renderCompactPagination("paginationArea",total,currentPage,page=>{currentPage=page;renderMailTable()})}
 function changePageSize(){pageSize=parseInt($("pageSizeSelect").value);currentPage=1;renderMailTable()} window.changePageSize=changePageSize;
 function resetHistoryFilter(){["searchInput","typeFilter","outgoingSourceFilter","deptFilter","printedFilter","dateStart","dateEnd"].forEach(id=>$(id).value="");const panel=$("advancedFilter"),button=$("advancedFilterButton");panel.classList.remove("show");button.classList.remove("is-active");button.setAttribute("aria-expanded","false");$("filterToggleText").textContent="進階篩選";currentPage=1;renderMailTable()} window.resetHistoryFilter=resetHistoryFilter;
 function toggleAdvancedFilter(){const panel=$("advancedFilter"),button=$("advancedFilterButton"),opened=panel.classList.toggle("show");button.classList.toggle("is-active",opened);button.setAttribute("aria-expanded",String(opened));$("filterToggleText").textContent=opened?"收合篩選":"進階篩選"} window.toggleAdvancedFilter=toggleAdvancedFilter;
-async function exportExcel(){const outgoing=$("directionFilter")?.value==="outgoing";const data=outgoing?getFilteredOutgoingRecords().map(record=>({交寄日期:formatDate(record.sendDate),郵件類型:record.mailType,郵局執據種類:record.sourceType==="bulk"?record.originalMailType||"":"",掛號號碼:record.postalTrackingNo||record.trackingNo||"",大宗前6碼:record.sourceType==="bulk"?record.trackingNo||"":"",收件人:record.receiverName,寄達地址:record.address,寄件公司名稱:record.senderName||"",來源:record.sourceLabel,狀態:generalOutgoingStatusLabel(record.trackingStatus),備註:record.remark||"",批次編號:record.batchNo||record.recordNo||""})):getFilteredRecords().map(r=>({收件日期:formatDate(r.receiveDate),郵件類型:r.mailType,掛號單號:r.trackingNo||"",寄件人:r.sender,收件部門:r.department,收件人:r.receiver,備註:r.remark||"",列印狀態:r.printed?"已列印":"未列印",登錄人:r.createdBy||""}));if(!await loadDocumentLibrary("XLSX"))return;const ws=XLSX.utils.json_to_sheet(data),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,outgoing?"寄件紀錄":"郵件簽收紀錄");XLSX.writeFile(wb,outgoing?"寄件紀錄.xlsx":"郵件簽收紀錄.xlsx")} window.exportExcel=exportExcel;
+async function exportExcel(){const outgoing=$("directionFilter")?.value==="outgoing";const data=outgoing?getFilteredOutgoingRecords().map(record=>({交寄日期:formatDate(record.sendDate),郵件類型:record.mailType,郵局執據種類:record.sourceType==="bulk"?record.originalMailType||"":"",掛號號碼:record.postalTrackingNo||record.trackingNo||"",大宗前6碼:record.sourceType==="bulk"?record.trackingNo||"":"",收件人:record.receiverName,寄達地址:record.address,寄件公司名稱:record.senderName||"",來源:record.sourceLabel,狀態:generalOutgoingStatusLabel(record.trackingStatus),備註:record.remark||"",批次編號:record.batchNo||record.recordNo||""})):getFilteredRecords().map(r=>({收件日期:formatDate(r.receiveDate),郵件類型:r.mailType,掛號單號:r.trackingNo||"",寄件人:r.sender,收件部門:r.department,代收部門:r.proxyDepartment||"",收件人:r.receiver,備註:r.remark||"",列印狀態:r.printed?"已列印":"未列印",登錄人:r.createdBy||""}));if(!await loadDocumentLibrary("XLSX"))return;const ws=XLSX.utils.json_to_sheet(data),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,outgoing?"寄件紀錄":"郵件簽收紀錄");XLSX.writeFile(wb,outgoing?"寄件紀錄.xlsx":"郵件簽收紀錄.xlsx")} window.exportExcel=exportExcel;
 
 function printSnapshotOf(record){return {receiveDate:record.receiveDate||"",mailType:record.mailType||"",trackingNo:record.trackingNo||"",sender:record.sender||"",department:record.department||"",receiver:record.receiver||"",remark:record.remark||""}}
 function originalPrintRecord(record){return record.printSnapshot?{...record,...record.printSnapshot,id:record.id}:record}
@@ -990,12 +1203,12 @@ function setSheetMode(mode,{batchNo="",label=""}={}){sheetMode=mode;activeReprin
 function clearSheetPreview(){selectedSheetRecords=[];const preview=$("signSheetPreview");preview.classList.add("empty-preview");preview.innerHTML="請先勾選部門並產生簽收單。"}
 function openSheetPage(menu){if(!showPage("sheetPage",menu))return;setSheetMode("normal");clearSheetPreview();renderSheetPage()} window.openSheetPage=openSheetPage;
 function prepareReprint(records,{batchNo="",label=""}={}){if(!records.length){showAppToast("找不到可補印的郵件資料","error");return}const dates=[...new Set(records.map(r=>(r.printSnapshot?.receiveDate||r.receiveDate||"")).filter(Boolean))];if(dates.length!==1){showAppToast("補印資料包含不同收件日期，請先依日期篩選後再選取。","error");return}const menu=document.querySelector('[onclick*=openSheetPage]');if(!showPage("sheetPage",menu))return;$("sheetDate").value=dates[0];$("sheetOnlyUnprinted").checked=false;renderSheetPage();selectedSheetRecords=records.map(originalPrintRecord).sort((a,b)=>(getTime(a.createdTime)||0)-(getTime(b.createdTime)||0));setSheetMode("reprint",{batchNo,label});const preview=$("signSheetPreview");preview.classList.remove("empty-preview");preview.innerHTML=buildSignSheetHtml(selectedSheetRecords,dates[0]);preview.scrollIntoView({behavior:"smooth",block:"start"});if(window.lucide)lucide.createIcons()}
-function renderSheetPage(){if(!$("sheetDeptList"))return;if(!$("sheetDate").value)$("sheetDate").value=todayStr();const date=$("sheetDate").value,only=$("sheetOnlyUnprinted").checked,allRows=mailRecords.filter(r=>!date||r.receiveDate===date),pendingRows=allRows.filter(r=>!r.printed),rows=only?pendingRows:allRows,grouped=groupCount(rows,"department");if($("sheetPendingCount"))$("sheetPendingCount").textContent=`${pendingRows.length} 件`;if($("sheetAllCount"))$("sheetAllCount").textContent=`${allRows.length} 件`;document.querySelectorAll('input[name="sheetScope"]').forEach(input=>input.checked=input.value===(only?"unprinted":"all"));$("sheetDeptList").innerHTML=grouped.length?grouped.map(([dept,count])=>`<label class="dept-check-card"><div><strong>${esc(dept)}</strong><br><span>${count} 件郵件</span></div><input type="checkbox" class="sheet-dept-check" value="${esc(dept)}" onchange="updateSheetGenerateButton()"></label>`).join(""):`<div class="sheet-empty-state"><i data-lucide="inbox"></i><div><strong>${only?'此日期沒有待列印郵件':'此日期沒有郵件資料'}</strong><span>${only&&allRows.length?'可選擇上方「全部郵件」查看已列印資料。':'請更換收件日期後再試一次。'}</span></div><b>0 件</b></div>`;updateSheetGenerateButton();clearSheetPreview();renderPrintBatchHistory();if(window.lucide)lucide.createIcons()}
+function renderSheetPage(){if(!$("sheetDeptList"))return;if(!$("sheetDate").value)$("sheetDate").value=todayStr();const date=$("sheetDate").value,only=$("sheetOnlyUnprinted").checked,allRows=mailRecords.filter(r=>!date||r.receiveDate===date),pendingRows=allRows.filter(r=>!r.printed),rows=only?pendingRows:allRows,grouped=groupCount(rows.map(deliveryRecord),"department");if($("sheetPendingCount"))$("sheetPendingCount").textContent=`${pendingRows.length} 件`;if($("sheetAllCount"))$("sheetAllCount").textContent=`${allRows.length} 件`;document.querySelectorAll('input[name="sheetScope"]').forEach(input=>input.checked=input.value===(only?"unprinted":"all"));$("sheetDeptList").innerHTML=grouped.length?grouped.map(([dept,count])=>`<label class="dept-check-card"><div><strong>${esc(dept)}</strong><br><span>${count} 件郵件</span></div><input type="checkbox" class="sheet-dept-check" value="${esc(dept)}" onchange="updateSheetGenerateButton()"></label>`).join(""):`<div class="sheet-empty-state"><i data-lucide="inbox"></i><div><strong>${only?'此日期沒有待列印郵件':'此日期沒有郵件資料'}</strong><span>${only&&allRows.length?'可選擇上方「全部郵件」查看已列印資料。':'請更換收件日期後再試一次。'}</span></div><b>0 件</b></div>`;updateSheetGenerateButton();clearSheetPreview();renderPrintBatchHistory();if(window.lucide)lucide.createIcons()}
 window.renderSheetPage=renderSheetPage;
 function setSheetScope(value){$("sheetOnlyUnprinted").checked=value!=="all";renderSheetPage()} window.setSheetScope=setSheetScope;
 function updateSheetGenerateButton(){const button=$("sheetGenerateButton");if(button)button.disabled=!document.querySelector(".sheet-dept-check:checked")} window.updateSheetGenerateButton=updateSheetGenerateButton;
 function selectAllSheetDepartments(flag){document.querySelectorAll(".sheet-dept-check").forEach(c=>c.checked=flag);updateSheetGenerateButton()} window.selectAllSheetDepartments=selectAllSheetDepartments;
-function generateSignSheet(){const depts=[...document.querySelectorAll(".sheet-dept-check:checked")].map(c=>c.value);if(!depts.length){showAppToast("請先選擇至少一個部門","error");return}const date=$("sheetDate").value;const only=$("sheetOnlyUnprinted").checked;selectedSheetRecords=mailRecords.filter(r=>(!date||r.receiveDate===date)&&depts.includes(r.department)&&(!only||!r.printed));if(!selectedSheetRecords.length){showAppToast("選取部門沒有可列印郵件","error");return}selectedSheetRecords.sort((a,b)=>(getTime(a.createdTime)||Date.parse(a.receiveDate||0))-(getTime(b.createdTime)||Date.parse(b.receiveDate||0)));setSheetMode("normal");$("signSheetPreview").classList.remove("empty-preview");$("signSheetPreview").innerHTML=buildSignSheetHtml(selectedSheetRecords,date);$("signSheetPreview").scrollIntoView({behavior:"smooth",block:"start"});showAppToast(`已產生 ${selectedSheetRecords.length} 筆簽收單預覽。`)}
+function generateSignSheet(){const depts=[...document.querySelectorAll(".sheet-dept-check:checked")].map(c=>c.value);if(!depts.length){showAppToast("請先選擇至少一個部門","error");return}const date=$("sheetDate").value;const only=$("sheetOnlyUnprinted").checked;selectedSheetRecords=mailRecords.map(deliveryRecord).filter(r=>(!date||r.receiveDate===date)&&depts.includes(r.department)&&(!only||!r.printed));if(!selectedSheetRecords.length){showAppToast("選取部門沒有可列印郵件","error");return}selectedSheetRecords.sort((a,b)=>(getTime(a.createdTime)||Date.parse(a.receiveDate||0))-(getTime(b.createdTime)||Date.parse(b.receiveDate||0)));setSheetMode("normal");$("signSheetPreview").classList.remove("empty-preview");$("signSheetPreview").innerHTML=buildSignSheetHtml(selectedSheetRecords,date);$("signSheetPreview").scrollIntoView({behavior:"smooth",block:"start"});showAppToast(`已產生 ${selectedSheetRecords.length} 筆簽收單預覽。`)}
 window.generateSignSheet=generateSignSheet;
 function signSheetTypeNumber(record){
   const type=String(record.mailType||"").trim(),no=String(record.trackingNo||"").trim();
@@ -1069,7 +1282,7 @@ async function downloadCompanySignSheet(){if(!selectedSheetRecords.length){showA
 async function markSelectedAsPrinted(){if(sheetMode==="reprint"){showAppToast("補印模式不會變更首次列印資料","error");return}if(!selectedSheetRecords.length){showAppToast("請先產生簽收單","error");return}if(!await askAppConfirm("標記為已列印",`確定將 ${selectedSheetRecords.length} 筆郵件標記為已列印？`,{confirmText:"確認標記"}))return;const batchNo=`MAIL-${Date.now()}`;for(const r of selectedSheetRecords){await updateDoc(doc(db,"mailRecords",r.id),{printed:true,printBatchNo:batchNo,printedAt:new Date(),printedBy:currentUser,printSnapshot:printSnapshotOf(r)})}await writeAuditLog({action:"print",category:"signSheet",targetLabel:batchNo,after:{count:selectedSheetRecords.length,departments:[...new Set(selectedSheetRecords.map(r=>r.department))].join(",")}});showAppToast("已標記為已列印。");selectedSheetRecords=[];setSheetMode("normal");await loadMailRecords();}
 window.markSelectedAsPrinted=markSelectedAsPrinted;
 
-function printBatchGroups(){const groups=new Map();mailRecords.filter(r=>r.printed&&r.printBatchNo).forEach(r=>{if(!groups.has(r.printBatchNo))groups.set(r.printBatchNo,[]);groups.get(r.printBatchNo).push(r)});return [...groups.entries()].map(([batchNo,records])=>({batchNo,records,printedAt:records.reduce((latest,r)=>getTime(r.printedAt)>getTime(latest)?r.printedAt:latest,null),printedBy:records.find(r=>r.printedBy)?.printedBy||"-",exact:records.every(r=>r.printSnapshot),dates:[...new Set(records.map(r=>r.printSnapshot?.receiveDate||r.receiveDate).filter(Boolean))],departments:[...new Set(records.map(r=>r.printSnapshot?.department||r.department).filter(Boolean))].join("、")})).sort((a,b)=>getTime(b.printedAt)-getTime(a.printedAt))}
+function printBatchGroups(){const groups=new Map();mailRecords.filter(r=>r.printed&&r.printBatchNo).forEach(r=>{if(!groups.has(r.printBatchNo))groups.set(r.printBatchNo,[]);groups.get(r.printBatchNo).push(r)});return [...groups.entries()].map(([batchNo,records])=>({batchNo,records,printedAt:records.reduce((latest,r)=>getTime(r.printedAt)>getTime(latest)?r.printedAt:latest,null),printedBy:records.find(r=>r.printedBy)?.printedBy||"-",exact:records.every(r=>r.printSnapshot&&!r.printSnapshot.reconstructed),reconstructed:records.some(r=>r.printSnapshot?.reconstructed),dates:[...new Set(records.map(r=>r.printSnapshot?.receiveDate||r.receiveDate).filter(Boolean))],departments:[...new Set(records.map(r=>r.printSnapshot?.department||r.department).filter(Boolean))].join("、")})).sort((a,b)=>getTime(b.printedAt)-getTime(a.printedAt))}
 function renderPrintBatchHistory(){
   const area=$("printBatchHistory");if(!area)return;
   const groups=printBatchGroups();
@@ -1081,7 +1294,7 @@ function renderPrintBatchHistory(){
   $("printBatchHistoryCount").textContent=`共 ${filtered.length} 筆`;
   renderHistoryListPager("print",filtered.length);
   const page=filtered.slice((historyListPages.print-1)*HISTORY_LIST_PAGE_SIZE,historyListPages.print*HISTORY_LIST_PAGE_SIZE);
-  area.innerHTML=page.length?page.map(group=>`<div class="maintenance-item print-batch-item"><div><strong>${esc(formatDate(group.printedAt))} · ${esc(group.departments||"未分類")}</strong><br><span>${esc(group.dates.map(formatDate).join("、")||"-")} · ${group.records.length} 件 · ${esc(group.printedBy)}</span><div class="print-batch-meta"><span class="badge ${group.exact?'badge-green':'badge-yellow'}">${group.exact?'保留原始快照':'舊批次／依目前資料重建'}</span><code>${esc(group.batchNo)}</code></div></div><div class="maintenance-actions"><button class="btn btn-primary" onclick="openPrintBatch('${group.batchNo}')">開啟補印</button></div></div>`).join(""):`<p class="page-desc">沒有符合篩選條件的列印批次。</p>`;
+  area.innerHTML=page.length?page.map(group=>`<div class="maintenance-item print-batch-item"><div><strong>${esc(formatDate(group.printedAt))} · ${esc(group.departments||"未分類")}</strong><br><span>${esc(group.dates.map(formatDate).join("、")||"-")} · ${group.records.length} 件 · ${esc(group.printedBy)}</span><div class="print-batch-meta"><span class="badge ${group.exact?'badge-green':'badge-yellow'}">${group.exact?'保留原始快照':group.reconstructed?'含依修正前資料重建的紀錄':'舊批次／依目前資料重建'}</span><code>${esc(group.batchNo)}</code></div></div><div class="maintenance-actions"><button class="btn btn-primary" onclick="openPrintBatch('${group.batchNo}')">開啟補印</button></div></div>`).join(""):`<p class="page-desc">沒有符合篩選條件的列印批次。</p>`;
 }
 function openPrintBatch(batchNo){const records=mailRecords.filter(r=>r.printed&&r.printBatchNo===batchNo);prepareReprint(records,{batchNo,label:`原列印批次 ${batchNo}`})} window.openPrintBatch=openPrintBatch;
 
@@ -1381,7 +1594,7 @@ const AUDIT_CATEGORY_LABELS={backup:"郵件備份",
 };
 const AUDIT_FIELD_LABELS={
   receiveDate:"收件日期",sendDate:"交寄日期",mailType:"郵件類型",sender:"寄件人",senderName:"寄件公司",
-  department:"部門",receiver:"收件人",receiverName:"收件人或單位",address:"寄達地址",trackingNo:"郵件單號",
+  department:"部門",proxyDepartment:"代收部門",receiver:"收件人",receiverName:"收件人或單位",address:"寄達地址",trackingNo:"郵件單號",
   postalTrackingNo:"完整郵局單號",postalSuffix8:"郵局查詢後 8 碼",trackingStatus:"單號狀態",
   printed:"列印狀態",printBatchNo:"列印批次",printedAt:"列印時間",printedBy:"列印人員",
   sourceBatchNo:"原列印批次",batchNo:"寄件批次",recordNo:"寄件紀錄編號",departments:"部門",
@@ -1429,6 +1642,7 @@ function describeAuditLog(log){
   const action=auditLabel(AUDIT_ACTION_LABELS,log.action,"操作");
   const category=auditLabel(AUDIT_CATEGORY_LABELS,log.category,"紀錄");
   const target=log.targetLabel||log.targetId||"";
+  if(log.category==="mailRecord"&&Array.isArray(after.changes)&&target.startsWith("批次修正代收"))return {title:target,detail:after.changes.map(c=>c.receiver+"　"+c.from+" → "+c.to+"（"+c.proxy+"代收）").join("、")};
   if(log.category==="signSheet"){
     const count=data.count==null?"":`（${data.count} 件）`;
     return {title:`${action}簽收單${count}`,detail:[data.departments?auditFieldValue("departments",data.departments):"",data.receiveDate].filter(Boolean).join(" · ")||target};
@@ -1547,7 +1761,7 @@ window.openMailBackup=async menu=>{
     if(!uid||session!==authRun||uid!==auth.currentUser?.uid||!currentIsSystemAdmin||!canAdmin())throw Error("登入狀態已變更，請重新登入");
   };
   try{
-    const {mount}=await import("./scripts/backup.mjs?v=1.9.46");
+    const {mount}=await import("./scripts/backup.mjs?v=1.9.48");
     guard();
     mount(root,{
       project:firebaseConfig.projectId,Timestamp,guard,esc,full:PostalTracking.fullNumber,
@@ -1583,6 +1797,7 @@ window.openMailBackup=async menu=>{
   }catch(e){if(session===authRun)root.textContent="無法開啟備份工具，請重新進入。"+e.message}
 };
 onAuthStateChanged(auth,async(user)=>{
+  if($("proxyBatch").open)$("proxyBatch").close();
   const run=++authRun;
   $("backupBody").replaceChildren();$("backupMenu").style.display="none";
   currentIsSystemAdmin=false;

@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script defer src="./assets/vendor/lucide-1.80.0.min.js"></script>
 <script defer src="./scripts/init-icons.js?v=1.9.27"></script>
-<link rel="stylesheet" href="./styles.css?v=1.9.46">
+<link rel="stylesheet" href="./styles.css?v=1.9.48">
 </head>
 <body>
 <div id="mailStartupScreen" class="mail-startup-screen">
@@ -445,7 +445,7 @@
         <div class="panel">
           <div class="history-page-heading">
             <h2 class="detail-title"><i data-lucide="search" class="detail-title-icon"></i>郵件查詢</h2>
-            <div class="history-result-actions"><span class="record-count">共 <b id="recordCount">0</b> 筆</span><button class="btn btn-green" onclick="exportExcel()"><i data-lucide="file-spreadsheet"></i>匯出 Excel</button></div>
+            <div class="history-result-actions"><span class="record-count">共 <b id="recordCount">0</b> 筆</span><button type="button" id="proxyOpen" class="btn btn-gray" onclick="openProxyBatch()">批次修正代收</button><button class="btn btn-green" onclick="exportExcel()"><i data-lucide="file-spreadsheet"></i>匯出 Excel</button></div>
           </div>
           <div class="search-toolbar">
             <div class="search-input-wrap">
@@ -652,11 +652,21 @@
   <div id="auditDetailsContent"></div>
 </dialog>
 <div id="appToast" class="app-toast" role="status" aria-live="polite" hidden><span id="appToastMessage"></span><button type="button" id="appToastClose" aria-label="關閉訊息">×</button></div>
+<div id="queryMore" hidden role="group" aria-label="更多收件操作"><button type="button">標記為已列印</button><button type="button">刪除收件紀錄</button></div>
+<dialog id="proxyBatch" class="app-feedback-dialog" aria-labelledby="proxyTitle">
+  <h2 id="proxyTitle">批次修正代收</h2>
+  <p>沿用查詢範圍。原交付部門保留為代收部門，請逐筆選擇同仁實際所屬部門。簽收單版面與原列印批次不變。</p>
+  <div id="proxyTools"><input type="search" autocomplete="off" id="proxySearch" aria-label="篩選待修正收件" placeholder="搜尋姓名、部門、寄件人或單號"><button type="button" id="proxyClear" class="btn btn-gray">全部取消</button></div>
+  <div id="proxyList"></div>
+  <div id="proxyNav"><button type="button" class="btn btn-gray" id="proxyPrev">上一頁</button><span id="proxyPage"></span><button type="button" class="btn btn-gray" id="proxyNext">下一頁</button></div>
+  <div id="proxyStatus" role="status"></div>
+  <div class="app-feedback-actions"><button class="btn btn-gray" id="proxyCancel">取消</button><button class="btn btn-gray" id="proxyBack">返回修改</button><button class="btn btn-primary" id="proxyApply">預覽修正</button></div>
+</dialog>
 <dialog id="shareTrackingDialog" class="app-feedback-dialog share-tracking-dialog" aria-labelledby="shareTrackingTitle"><h2 id="shareTrackingTitle">分享郵局查詢資訊</h2><p>確認以下內容後，可直接複製貼到 LINE 或 Email。</p><textarea id="shareTrackingText" readonly aria-label="郵件與郵局查詢資訊"></textarea><div class="app-feedback-actions"><button type="button" class="btn btn-gray" onclick="document.getElementById('shareTrackingDialog').close()">關閉</button><button type="button" class="btn btn-primary" id="copyTrackingShareButton" onclick="copyTrackingShareText()">複製內容</button></div></dialog>
 <script defer src="./scripts/mail-import.js?v=1.9.22"></script>
 <script defer src="./scripts/postal-tracking.js?v=1.9.3"></script>
 <script defer src="./assets/postal/districts.js?v=1.9.27"></script>
 <script defer src="./scripts/postal-tools.js?v=1.9.27"></script>
-<script defer src="./app.js?v=1.9.47" onerror="document.documentElement.dataset.mailStartup='error'"></script>
+<script defer src="./app.js?v=1.9.48" onerror="document.documentElement.dataset.mailStartup='error'"></script>
 </body>
 </html>

@@ -103,7 +103,7 @@ function compare(groups,live,api){
 }
 function describe({key,id,data:d}){
  if(key==='local')return settings[id]||id
- if(key==='mailRecords')return [d.receiveDate,d.sender,'→',d.department,d.receiver,d.trackingNo,d.printBatchNo].filter(Boolean).join(' ')
+ if(key==='mailRecords')return [d.receiveDate,d.sender,'→',d.department,d.proxyDepartment,d.receiver,d.trackingNo,d.printBatchNo].filter(Boolean).join(' ')
  if(key==='outgoingMailBatches')return [d.sendDate,d.mailType,d.receiverName,d.trackingNo,d.batchNo,Array.isArray(d.items)?d.items.length+' 件（整批）':''].filter(Boolean).join(' ')
  return d.name||d.email||d.targetLabel||d.actorName||id
 }
@@ -111,7 +111,7 @@ function workbook(groups,api,name){
  const book=XLSX.utils.book_new()
  for(const [key,rows] of Object.entries(groups)){
   const sheetRows=rows.flatMap(({id,data:d})=>{
-   if(key==='mailRecords')return [{收件日期:d.receiveDate,類型:d.mailType,單號:d.trackingNo,寄件人:d.sender,部門:d.department,收件人:d.receiver,備註:d.remark,已列印:d.printed?'是':'否',列印批次:d.printBatchNo,識別碼:id}]
+   if(key==='mailRecords')return [{收件日期:d.receiveDate,類型:d.mailType,單號:d.trackingNo,寄件人:d.sender,部門:d.department,代收部門:d.proxyDepartment||"",收件人:d.receiver,備註:d.remark,已列印:d.printed?'是':'否',列印批次:d.printBatchNo,識別碼:id}]
    if(key==='outgoingMailBatches')return (d.items||[d]).map(i=>({交寄日期:d.sendDate,來源:d.sourceType==='general'?(d.entrySource==='excel'?'Excel':'一般'):'大宗',批次:d.batchNo||d.recordNo,類型:d.mailType,單號:api.full(i,d)||i.trackingNo,寄件人:d.senderName,收件人:i.receiverName,地址:i.address,備註:i.remark,識別碼:id}))
    if(key==='local')return [{設定:settings[id],內容:d.value}]
    return [{識別碼:id,...Object.fromEntries(Object.entries(d).map(([k,v])=>[k,v instanceof api.Timestamp?v.toDate().toISOString():typeof v==='object'?JSON.stringify(v).slice(0,32000):v]))}]
